@@ -6,7 +6,7 @@
     <van-tabbar v-model="activeTab" @change="onTabChange" v-if="showTabbar" active-color="#1e3a8a">
       <van-tabbar-item icon="home-o">首页</van-tabbar-item>
       <van-tabbar-item icon="search">题目</van-tabbar-item>
-      <van-tabbar-item icon="trophy-o">竞赛</van-tabbar-item>
+      <van-tabbar-item icon="medal-o">竞赛</van-tabbar-item>
       <van-tabbar-item icon="chat-o">AI</van-tabbar-item>
       <van-tabbar-item icon="user-o">我的</van-tabbar-item>
     </van-tabbar>
