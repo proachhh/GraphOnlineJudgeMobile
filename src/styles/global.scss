@@ -1,0 +1,70 @@
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  font-size: 14px;
+  color: #323233;
+  background: #f7f8fa;
+  overflow-x: hidden;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+ul, ol {
+  list-style: none;
+}
+
+img {
+  max-width: 100%;
+  display: block;
+}
+
+// Vant theme overrides
+.van-nav-bar {
+  background: linear-gradient(135deg, #1e3a8a, #2563eb) !important;
+
+  .van-nav-bar__title,
+  .van-nav-bar__text,
+  .van-nav-bar .van-icon {
+    color: #fff !important;
+  }
+}
+
+.van-tabbar-item--active {
+  color: #1e3a8a !important;
+}
+
+// Custom utility classes
+.page-container {
+  min-height: 100vh;
+  padding-bottom: 20px;
+}
+
+.card-shadow {
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+.gradient-text {
+  background: linear-gradient(135deg, #1e3a8a, #3b82f6);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+// Scrollbar styling
+::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+::-webkit-scrollbar-thumb {
+  background: #c1c1c1;
+  border-radius: 2px;
+}
