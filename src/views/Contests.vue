@@ -14,45 +14,44 @@
     </van-tabs>
 
     <div class="list-wrap">
-      <van-list
-        v-model="loading"
-        :finished="finished"
-        :finished-text="finishedText"
-        @load="onLoad"
-      >
-        <template v-if="showSkeleton">
-          <div v-for="n in 5" :key="n" class="skeleton-card">
-            <van-skeleton title :row="2" :loading="true" />
+      <template v-if="showSkeleton">
+        <div v-for="n in 5" :key="n" class="skeleton-card">
+          <van-skeleton title :row="2" :loading="true" />
+        </div>
+      </template>
+      <template v-else>
+        <div
+          v-for="c in contests"
+          :key="c.id"
+          class="contest-card card-shadow"
+          @click="goDetail(c)"
+        >
+          <div class="card-top">
+            <div class="contest-title">{{ c.title }}</div>
+            <van-tag :type="statusType(c.status)" size="medium">{{ statusLabel(c.status) }}</van-tag>
           </div>
-        </template>
-        <template v-else>
-          <div
-            v-for="c in contests"
-            :key="c.id"
-            class="contest-card card-shadow"
-            @click="goDetail(c)"
-          >
-            <div class="card-top">
-              <div class="contest-title">{{ c.title }}</div>
-              <van-tag :type="statusType(c.status)" size="medium">{{ statusLabel(c.status) }}</van-tag>
-            </div>
-            <div class="card-meta">
-              <van-icon name="clock-o" />
-              <span>{{ formatTime(c.start_time) }} ~ {{ formatTime(c.end_time) }}</span>
-            </div>
-            <div class="card-meta">
-              <van-icon name="medal-o" />
-              <span>赛制：{{ c.rule_type || '—' }}</span>
-              <span v-if="c.participant_count != null" class="participants">· 参赛 {{ c.participant_count }} 人</span>
-            </div>
+          <div class="card-meta">
+            <van-icon name="clock-o" />
+            <span>{{ formatTime(c.start_time) }} ~ {{ formatTime(c.end_time) }}</span>
           </div>
-        </template>
-      </van-list>
+          <div class="card-meta">
+            <van-icon name="medal-o" />
+            <span>赛制：{{ ruleLabel(c.rule_type) }}</span>
+          </div>
+        </div>
+
+        <div v-if="loadingMore" class="load-more">
+          <van-loading size="18px" color="#1e3a8a">加载中...</van-loading>
+        </div>
+        <div v-if="finished && contests.length" class="load-more finished">没有更多了</div>
+      </template>
 
       <van-empty
-        v-if="!loading && !showSkeleton && contests.length === 0"
+        v-if="!loading && contests.length === 0"
         description="暂无竞赛"
       />
+
+      <div ref="sentinel" class="scroll-sentinel"></div>
     </div>
   </div>
 </template>
@@ -65,14 +64,16 @@ export default {
   data () {
     return {
       activeTab: 0,
+      // 与后端 ContestStatus 枚举一致：0=未开始 1=进行中 -1=已结束
       tabs: [
         { name: '全部', value: '' },
-        { name: '进行中', value: '0' },
-        { name: '即将开始', value: '1' },
+        { name: '进行中', value: '1' },
+        { name: '即将开始', value: '0' },
         { name: '已结束', value: '-1' }
       ],
       contests: [],
-      loading: false,
+      loading: true,
+      loadingMore: false,
       finished: false,
       offset: 0,
       pageSize: 20
@@ -81,17 +82,26 @@ export default {
   computed: {
     showSkeleton () {
       return this.contests.length === 0 && this.loading
-    },
-    finishedText () {
-      return this.contests.length === 0 ? '' : '没有更多了'
     }
   },
+  mounted () {
+    this.fetchContests()
+    this.observer = new IntersectionObserver(this.onIntersect, { rootMargin: '320px 0px' })
+    this.$nextTick(() => {
+      if (this.$refs.sentinel) this.observer.observe(this.$refs.sentinel)
+    })
+  },
+  beforeDestroy () {
+    if (this.observer) this.observer.disconnect()
+  },
   methods: {
-    onLoad () {
-      this.fetchContests()
+    onIntersect (entries) {
+      if (entries[0].isIntersecting && !this.loading && !this.loadingMore && !this.finished) {
+        this.fetchContests(true)
+      }
     },
-    async fetchContests () {
-      this.loading = true
+    async fetchContests (append) {
+      if (append) this.loadingMore = true
       try {
         const res = await api.getContestList({
           offset: this.offset,
@@ -102,13 +112,14 @@ export default {
         const results = payload.results || (Array.isArray(payload) ? payload : [])
         this.contests.push(...results)
         this.offset += results.length
-        if (results.length < this.pageSize || this.contests.length >= (payload.total || 0)) {
+        if (results.length < this.pageSize) {
           this.finished = true
         }
       } catch (e) {
         this.finished = true
       } finally {
         this.loading = false
+        this.loadingMore = false
       }
     },
     onTabChange () {
@@ -132,10 +143,13 @@ export default {
       return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes())
     },
     statusLabel (s) {
-      return { '0': '进行中', '1': '即将开始', '-1': '已结束' }[s] || '未知'
+      return { '0': '即将开始', '1': '进行中', '-1': '已结束' }[String(s)] || '未知'
     },
     statusType (s) {
-      return { '0': 'success', '1': 'warning', '-1': 'default' }[s] || 'default'
+      return { '0': 'warning', '1': 'success', '-1': 'default' }[String(s)] || 'default'
+    },
+    ruleLabel (r) {
+      return { ACM: 'ACM 赛制', OI: 'OI 赛制' }[r] || (r || '—')
     }
   }
 }
@@ -145,7 +159,7 @@ export default {
 .contests-page {
   min-height: 100vh;
   background: #f7f8fa;
-  padding-bottom: 60px;
+  padding-bottom: 70px;
 }
 
 .list-wrap {
@@ -164,6 +178,11 @@ export default {
   border-radius: 10px;
   padding: 12px 14px;
   margin-bottom: 8px;
+  transition: transform 0.15s;
+
+  &:active {
+    transform: scale(0.98);
+  }
 
   .card-top {
     display: flex;
@@ -192,10 +211,22 @@ export default {
       margin-right: 4px;
       font-size: 13px;
     }
-
-    .participants {
-      margin-left: 6px;
-    }
   }
+}
+
+.load-more {
+  display: flex;
+  justify-content: center;
+  padding: 14px 0 4px;
+  font-size: 12px;
+  color: #969799;
+
+  &.finished {
+    color: #c8c9cc;
+  }
+}
+
+.scroll-sentinel {
+  height: 1px;
 }
 </style>

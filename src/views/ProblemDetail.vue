@@ -130,6 +130,7 @@
 <script>
 import api from '@/api'
 import { Toast } from 'vant'
+import { renderMarkdown } from '@/utils/markdown'
 
 export default {
   name: 'ProblemDetail',
@@ -215,31 +216,12 @@ export default {
         this.submitting = false
       }
     },
+    renderMarkdown,
     renderContent (text) {
       if (!text) return ''
       const t = String(text)
       if (/<[a-zA-Z][^>]*>/.test(t)) return t
-      return this.mdToHtml(t)
-    },
-    mdToHtml (text) {
-      let s = String(text)
-      s = s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-      s = s.replace(/```([\s\S]*?)```/g, (_, c) => '<pre><code>' + c.replace(/^\n/, '') + '</code></pre>')
-      s = s.replace(/`([^`]+)`/g, '<code>$1</code>')
-      s = s.replace(/^######\s*(.*)$/gm, '<h6>$1</h6>')
-      s = s.replace(/^#####\s*(.*)$/gm, '<h5>$1</h5>')
-      s = s.replace(/^####\s*(.*)$/gm, '<h4>$1</h4>')
-      s = s.replace(/^###\s*(.*)$/gm, '<h3>$1</h3>')
-      s = s.replace(/^##\s*(.*)$/gm, '<h2>$1</h2>')
-      s = s.replace(/^#\s*(.*)$/gm, '<h1>$1</h1>')
-      s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-      s = s.replace(/^[\-\*]\s+(.*)$/gm, '<li>$1</li>')
-      s = s.split(/\n{2,}/).map(p => {
-        if (/^<(h\d|pre|li)/.test(p)) return p
-        if (!p.trim()) return ''
-        return '<p>' + p.replace(/\n/g, '<br/>') + '</p>'
-      }).join('')
-      return s
+      return renderMarkdown(t)
     },
     diffLabel (d) {
       return { Low: '简单', Mid: '中等', High: '困难' }[d] || '未分类'

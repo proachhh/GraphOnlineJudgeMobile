@@ -1,6 +1,6 @@
 <template>
   <div class="forum-page">
-    <van-nav-bar title="社区" left-arrow @click-left="onClickLeft" fixed placeholder />
+    <van-nav-bar title="社区" fixed placeholder />
 
     <!-- Category tabs: horizontal scrollable -->
     <div class="category-bar">
@@ -24,49 +24,42 @@
       </div>
     </div>
 
-    <van-list
-      v-model="loading"
-      :finished="finished"
-      :error="error"
-      :finished-text="list.length > 0 ? '没有更多了' : ''"
-      error-text="加载失败，点击重试"
-      @load="onLoad"
-    >
-      <van-card
-        v-for="post in list"
-        :key="post.id"
-        class="post-card"
-        :border="false"
-        @click="goDetail(post)"
-      >
-        <template #thumb>
-          <van-image
-            v-if="post.author && post.author.avatar"
-            :src="post.author.avatar"
-            round
-            width="40"
-            height="40"
-            fit="cover"
-          >
-            <template #error>
-              <div class="avatar-fallback">
-                <van-icon name="user-o" size="22" />
+    <div class="post-list">
+      <template v-if="showSkeleton">
+        <div v-for="n in 4" :key="n" class="post-card post-card--skeleton">
+          <van-skeleton avatar :row="3" :loading="true" />
+        </div>
+      </template>
+      <template v-else>
+        <!-- 微博式帖子卡片：正文直接展示 -->
+        <div
+          v-for="post in list"
+          :key="post.id"
+          class="post-card card-shadow"
+          @click="goDetail(post)"
+        >
+          <div class="post-card__head">
+            <van-image
+              v-if="post.author && post.author.avatar"
+              :src="post.author.avatar"
+              round
+              width="38"
+              height="38"
+              fit="cover"
+              class="post-card__avatar"
+            >
+              <template #error>
+                <div class="avatar-fallback"><van-icon name="user-o" size="20" /></div>
+              </template>
+            </van-image>
+            <div v-else class="avatar-fallback"><van-icon name="user-o" size="20" /></div>
+            <div class="post-card__author">
+              <div class="post-card__name">
+                {{ post.author ? post.author.username : '匿名' }}
+                <van-tag v-if="post.is_pinned" type="danger" size="mini">置顶</van-tag>
               </div>
-            </template>
-          </van-image>
-          <div v-else class="avatar-fallback">
-            <van-icon name="user-o" size="22" />
-          </div>
-        </template>
-        <template #title>
-          <div class="post-card__title">
-            {{ post.title }}
-            <van-tag v-if="post.is_pinned" type="danger" size="mini" class="post-card__pin">置顶</van-tag>
-          </div>
-        </template>
-        <template #desc>
-          <div class="post-card__desc">
-            <span class="post-card__author">{{ post.author ? post.author.username : '匿名' }}</span>
+              <div class="post-card__time">{{ formatTime(post.update_time || post.create_time) }}</div>
+            </div>
             <van-tag
               v-if="post.category && post.category.name"
               plain
@@ -77,8 +70,11 @@
               {{ post.category.name }}
             </van-tag>
           </div>
-        </template>
-        <template #footer>
+
+          <div class="post-card__title" v-if="post.title">{{ post.title }}</div>
+          <!-- 正文预览（纯文本，最多4行） -->
+          <div class="post-card__content">{{ contentPreview(post.content) }}</div>
+
           <div class="post-card__footer">
             <span class="post-stat">
               <van-icon name="chat-o" />
@@ -92,18 +88,83 @@
               <van-icon name="good-job-o" />
               {{ post.like_count || 0 }}
             </span>
-            <span class="post-time">{{ formatTime(post.update_time || post.create_time) }}</span>
           </div>
-        </template>
-      </van-card>
-    </van-list>
+        </div>
 
-    <van-empty v-if="finished && list.length === 0 && !loading" description="暂无帖子" />
+        <div v-if="loadingMore" class="load-more">
+          <van-loading size="18px" color="#1e3a8a">加载中...</van-loading>
+        </div>
+        <div v-if="finished && list.length" class="load-more finished">没有更多了</div>
+      </template>
+
+      <van-empty v-if="!loading && list.length === 0" description="暂无帖子，快来抢沙发" />
+
+      <div ref="sentinel" class="scroll-sentinel"></div>
+    </div>
 
     <!-- FAB for creating new post -->
     <div class="fab" @click="onCreatePost">
-      <van-icon name="plus" size="26" color="#fff" />
+      <van-icon name="edit" size="22" color="#fff" />
     </div>
+
+    <!-- 发帖弹层 -->
+    <van-popup
+      v-model="showCreate"
+      round
+      closeable
+      position="bottom"
+      :style="{ maxHeight: '88%' }"
+      class="create-popup"
+    >
+      <div class="create-form">
+        <div class="create-form__title">发布动态</div>
+        <van-field
+          v-model="newPost.title"
+          placeholder="标题（必填）"
+          maxlength="60"
+          class="create-form__field"
+        />
+        <van-field
+          readonly
+          is-link
+          label="版块"
+          placeholder="选择版块"
+          :value="categoryName"
+          input-align="right"
+          class="create-form__field"
+          @click="showCategoryPicker = true"
+        />
+        <van-field
+          v-model="newPost.content"
+          type="textarea"
+          placeholder="分享你的想法...（支持 Markdown 与公式）"
+          :autosize="{ minHeight: 140 }"
+          maxlength="10000"
+          class="create-form__field create-form__content"
+        />
+        <van-button
+          type="primary"
+          color="#1e3a8a"
+          block
+          round
+          :loading="publishing"
+          class="create-form__submit"
+          @click="onPublish"
+        >
+          发布
+        </van-button>
+      </div>
+    </van-popup>
+
+    <!-- 版块选择 -->
+    <van-popup v-model="showCategoryPicker" position="bottom">
+      <van-picker
+        show-toolbar
+        :columns="categoryNames"
+        @confirm="onCategoryConfirm"
+        @cancel="showCategoryPicker = false"
+      />
+    </van-popup>
   </div>
 </template>
 
@@ -118,18 +179,55 @@ export default {
       categories: [],
       activeCategory: null,
       list: [],
-      loading: false,
+      loading: true,
+      loadingMore: false,
       finished: false,
-      error: false,
       offset: 0,
       limit: 20,
-      total: 0
+      total: 0,
+      // 发帖
+      showCreate: false,
+      showCategoryPicker: false,
+      publishing: false,
+      newPost: {
+        title: '',
+        content: '',
+        category_id: ''
+      }
+    }
+  },
+  computed: {
+    showSkeleton () {
+      return this.list.length === 0 && this.loading
+    },
+    categoryNames () {
+      return this.categories.map(c => c.name)
+    },
+    categoryName () {
+      const cat = this.categories.find(c => c.id === this.newPost.category_id)
+      return cat ? cat.name : ''
     }
   },
   created () {
-    this.fetchCategories()
+    this.fetchCategories().then(() => {
+      this.fetchPosts()
+    })
+  },
+  mounted () {
+    this.observer = new IntersectionObserver(this.onIntersect, { rootMargin: '320px 0px' })
+    this.$nextTick(() => {
+      if (this.$refs.sentinel) this.observer.observe(this.$refs.sentinel)
+    })
+  },
+  beforeDestroy () {
+    if (this.observer) this.observer.disconnect()
   },
   methods: {
+    onIntersect (entries) {
+      if (entries[0].isIntersecting && !this.loading && !this.loadingMore && !this.finished) {
+        this.fetchPosts(true)
+      }
+    },
     async fetchCategories () {
       try {
         const res = await api.getForumCategories()
@@ -138,26 +236,27 @@ export default {
         // interceptor handles error toast
       }
     },
-    async onLoad () {
-      const params = {
-        offset: this.offset,
-        limit: this.limit,
-        category: this.activeCategory || undefined
-      }
+    async fetchPosts (append) {
+      if (append) this.loadingMore = true
       try {
-        const res = await api.getForumPosts(params)
+        const res = await api.getForumPosts({
+          offset: this.offset,
+          limit: this.limit,
+          category_id: this.activeCategory || undefined
+        })
         const data = (res.data && res.data.data) || {}
         const results = data.results || []
         this.total = data.total || 0
         this.list.push(...results)
         this.offset += results.length
-        if (this.offset >= this.total || results.length === 0) {
+        if (results.length === 0 || this.offset >= this.total) {
           this.finished = true
         }
       } catch (e) {
-        this.error = true
+        this.finished = true
       } finally {
         this.loading = false
+        this.loadingMore = false
       }
     },
     selectCategory (categoryId) {
@@ -167,18 +266,59 @@ export default {
       this.offset = 0
       this.total = 0
       this.finished = false
-      this.error = false
       this.loading = true
-      this.onLoad()
+      this.fetchPosts()
     },
     goDetail (post) {
       this.$router.push(`/forum/${post.id}`)
     },
-    onCreatePost () {
-      Toast('请使用PC端发帖')
+    // 正文预览：去掉 HTML 标签与公式符号，保留纯文本
+    contentPreview (content) {
+      if (!content) return ''
+      const div = document.createElement('div')
+      div.innerHTML = String(content)
+      let text = (div.textContent || '').replace(/\s+/g, ' ').trim()
+      if (!text) text = '（图片/富文本内容，点击查看）'
+      return text.length > 140 ? text.slice(0, 140) + '…' : text
     },
-    onClickLeft () {
-      this.$router.back()
+    onCreatePost () {
+      if (!this.$store.state.user) {
+        Toast('请先登录')
+        this.$router.push('/login')
+        return
+      }
+      this.showCreate = true
+    },
+    onCategoryConfirm (name, index) {
+      const cat = this.categories[index]
+      if (cat) this.newPost.category_id = cat.id
+      this.showCategoryPicker = false
+    },
+    async onPublish () {
+      const { title, content, category_id } = this.newPost
+      if (!title.trim()) return Toast('请输入标题')
+      if (!content.trim()) return Toast('请输入内容')
+      if (!category_id) return Toast('请选择版块')
+      this.publishing = true
+      try {
+        await api.createForumPost({ title, content, category_id })
+        Toast.success('发布成功')
+        this.showCreate = false
+        this.newPost = { title: '', content: '', category_id: '' }
+        this.selectCategoryAndReset()
+      } catch (e) {
+        // 错误由拦截器提示
+      } finally {
+        this.publishing = false
+      }
+    },
+    selectCategoryAndReset () {
+      this.list = []
+      this.offset = 0
+      this.total = 0
+      this.finished = false
+      this.loading = true
+      this.fetchPosts()
     },
     formatTime (time) {
       if (!time) return ''
@@ -201,14 +341,16 @@ export default {
 .forum-page {
   min-height: 100vh;
   background: #f7f8fa;
-  padding-bottom: 70px;
+  padding-bottom: 90px;
 }
 
 .category-bar {
   position: sticky;
   top: 46px;
   z-index: 10;
-  background: #fff;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(18px) saturate(1.8);
+  -webkit-backdrop-filter: blur(18px) saturate(1.8);
   border-bottom: 1px solid #ebedf0;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
@@ -234,85 +376,97 @@ export default {
   font-size: 13px;
   color: #323233;
   background: #f2f3f5;
-  transition: all 0.2s;
+  transition: all 0.25s cubic-bezier(0.32, 0.72, 0, 1);
   user-select: none;
+
+  &:active {
+    transform: scale(0.94);
+  }
 
   &--active {
     background: #1e3a8a;
     color: #fff;
+    font-weight: 500;
   }
 }
 
+.post-list {
+  padding: 8px 12px;
+}
+
 .post-card {
-  margin: 8px 12px !important;
-  border-radius: 10px !important;
-  overflow: hidden;
   background: #fff;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.05);
+  border-radius: 12px;
+  padding: 14px;
+  margin-bottom: 10px;
+  transition: transform 0.15s;
 
-  ::v-deep .van-card__header {
-    padding: 12px;
+  &:active {
+    transform: scale(0.985);
   }
 
-  ::v-deep .van-card__thumb {
-    width: 40px;
-    height: 40px;
-    margin-right: 10px;
+  &--skeleton {
+    padding: 14px;
+  }
+
+  &__head {
     display: flex;
     align-items: center;
-    justify-content: center;
-  }
-
-  ::v-deep .van-card__content {
-    min-height: 40px;
-    justify-content: center;
-  }
-
-  ::v-deep .van-card__footer {
-    padding: 0 12px 10px;
-  }
-
-  &__title {
-    font-size: 15px;
-    font-weight: 600;
-    color: #323233;
-    line-height: 1.4;
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  &__pin {
-    flex-shrink: 0;
-  }
-
-  &__desc {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    margin-top: 4px;
-    font-size: 12px;
-    color: #969799;
+    margin-bottom: 10px;
   }
 
   &__author {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    max-width: 120px;
+    flex: 1;
+    min-width: 0;
+    margin: 0 8px;
+  }
+
+  &__name {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 14px;
+    font-weight: 600;
+    color: #323233;
+  }
+
+  &__time {
+    margin-top: 2px;
+    font-size: 11px;
+    color: #c8c9cc;
   }
 
   &__cat {
     flex-shrink: 0;
   }
 
+  &__title {
+    font-size: 16px;
+    font-weight: 600;
+    color: #1e3a8a;
+    line-height: 1.45;
+    margin-bottom: 6px;
+    word-break: break-word;
+  }
+
+  &__content {
+    font-size: 14px;
+    color: #323233;
+    line-height: 1.6;
+    word-break: break-word;
+    display: -webkit-box;
+    -webkit-line-clamp: 4;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+
   &__footer {
     display: flex;
     align-items: center;
-    gap: 14px;
+    gap: 20px;
+    margin-top: 12px;
+    padding-top: 10px;
+    border-top: 1px solid #f2f3f5;
     font-size: 12px;
     color: #969799;
   }
@@ -321,33 +475,45 @@ export default {
 .post-stat {
   display: inline-flex;
   align-items: center;
-  gap: 3px;
+  gap: 4px;
 
   .van-icon {
-    font-size: 14px;
+    font-size: 15px;
   }
 }
 
-.post-time {
-  margin-left: auto;
-  color: #c8c9cc;
-}
-
 .avatar-fallback {
-  width: 40px;
-  height: 40px;
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
   background: #ebedf0;
   display: flex;
   align-items: center;
   justify-content: center;
   color: #969799;
+  flex-shrink: 0;
+}
+
+.load-more {
+  display: flex;
+  justify-content: center;
+  padding: 14px 0 4px;
+  font-size: 12px;
+  color: #969799;
+
+  &.finished {
+    color: #c8c9cc;
+  }
+}
+
+.scroll-sentinel {
+  height: 1px;
 }
 
 .fab {
   position: fixed;
   right: 18px;
-  bottom: 72px;
+  bottom: calc(84px + env(safe-area-inset-bottom));
   width: 50px;
   height: 50px;
   border-radius: 50%;
@@ -355,11 +521,41 @@ export default {
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 4px 14px rgba(30, 58, 138, 0.45);
+  box-shadow: 0 4px 16px rgba(30, 58, 138, 0.45);
   z-index: 100;
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
 
   &:active {
-    transform: scale(0.92);
+    transform: scale(0.9) rotate(-8deg);
+  }
+}
+
+/* 发帖弹层 */
+.create-form {
+  padding: 18px 16px calc(20px + env(safe-area-inset-bottom));
+
+  &__title {
+    font-size: 16px;
+    font-weight: 600;
+    text-align: center;
+    margin-bottom: 14px;
+  }
+
+  &__field {
+    border: 1px solid #ebedf0;
+    border-radius: 10px;
+    margin-bottom: 10px;
+  }
+
+  &__content {
+    ::v-deep .van-field__control {
+      font-size: 14px;
+      line-height: 1.6;
+    }
+  }
+
+  &__submit {
+    margin-top: 6px;
   }
 }
 </style>

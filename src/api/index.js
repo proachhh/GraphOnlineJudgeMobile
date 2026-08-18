@@ -1,6 +1,13 @@
 import axios from 'axios'
 import { Toast } from 'vant'
 
+function getCookie (name) {
+  const value = `; ${document.cookie}`
+  const parts = value.split(`; ${name}=`)
+  if (parts.length === 2) return parts.pop().split(';').shift()
+  return null
+}
+
 const instance = axios.create({
   baseURL: '/api',
   timeout: 30000,
@@ -8,13 +15,31 @@ const instance = axios.create({
   headers: { 'X-Requested-With': 'XMLHttpRequest' }
 })
 
+// CSRF token: Django 要求所有 POST/PUT/DELETE 请求携带 X-CSRFToken
+instance.interceptors.request.use(config => {
+  const csrfToken = getCookie('csrftoken')
+  if (csrfToken) {
+    config.headers['X-CSRFToken'] = csrfToken
+  }
+  return config
+})
+
+// 仅在用户主动操作时才提示登录，页面初始化的静默查询不弹 Toast
+let suppressAuthToast = false
+export function withSilentAuth () {
+  suppressAuthToast = true
+  return () => { suppressAuthToast = false }
+}
+
 instance.interceptors.response.use(
   res => {
     if (res.data && res.data.error !== undefined && res.data.error !== null) {
       const msg = (typeof res.data.data === 'string' ? res.data.data : res.data.error) || '操作失败'
       if (res.data.error === 'login-required') {
-        Toast.fail('请先登录')
-        setTimeout(() => { window.location.href = '/login' }, 1000)
+        if (!suppressAuthToast) {
+          Toast.fail('请先登录')
+          setTimeout(() => { window.location.href = '/login' }, 1000)
+        }
         return Promise.reject(res)
       }
       Toast.fail(msg)
@@ -31,8 +56,10 @@ instance.interceptors.response.use(
       else if (resp.data.error) msg = resp.data.error
     }
     if (resp.status === 401) {
-      Toast.fail('请先登录')
-      setTimeout(() => { window.location.href = '/login' }, 1000)
+      if (!suppressAuthToast) {
+        Toast.fail('请先登录')
+        setTimeout(() => { window.location.href = '/login' }, 1000)
+      }
     } else {
       Toast.fail(msg)
     }
@@ -59,8 +86,14 @@ export default {
   getUserInfo () {
     return instance.get('profile')
   },
+  changePassword (data) {
+    return instance.post('change_password', data)
+  },
+  updateProfile (data) {
+    return instance.put('profile', data)
+  },
 
-  // Problems - backend uses query params, not path params
+  // Problems
   getProblemList (params) {
     return instance.get('problem', { params })
   },
@@ -104,7 +137,48 @@ export default {
     return instance.get('user_rank', { params })
   },
 
-  // AI Chat
+  // AI Chat - 流式输出
+  async sendChatStream (data, onChunk) {
+    const csrfToken = getCookie('csrftoken')
+    const res = await fetch('/api/spark/chat/stream/', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRFToken': csrfToken || '',
+        'X-Requested-With': 'XMLHttpRequest'
+      },
+      credentials: 'include',
+      body: JSON.stringify(data)
+    })
+    if (!res.ok) {
+      throw new Error(`HTTP ${res.status}`)
+    }
+    const reader = res.body.getReader()
+    const decoder = new TextDecoder()
+    let buffer = ''
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+      buffer += decoder.decode(value, { stream: true })
+      const lines = buffer.split('\n')
+      buffer = lines.pop()
+      for (const line of lines) {
+        if (!line.startsWith('data: ')) continue
+        try {
+          const parsed = JSON.parse(line.slice(6))
+          if (parsed.event === 'done') return
+          if (parsed.event === 'chunk' && parsed.text) {
+            onChunk(parsed.text)
+          }
+        } catch (e) {
+          // 非 JSON，直接当文本
+          onChunk(line.slice(6))
+        }
+      }
+    }
+  },
+
+  // AI Chat - 非流式（备用）
   sendChat (data) {
     return instance.post('spark/chat/', data)
   },
@@ -117,14 +191,54 @@ export default {
     return instance.get('forum/categories')
   },
   getForumPosts (params) {
-    return instance.get('forum/posts', { params })
+    // 后端使用 page/limit + category_id 分页
+    const page = Math.floor((params.offset || 0) / (params.limit || 20)) + 1
+    return instance.get('forum/posts', {
+      params: {
+        page,
+        limit: params.limit,
+        category_id: params.category_id || params.category || undefined,
+        mine: params.mine || undefined,
+        bookmarked: params.bookmarked || undefined
+      }
+    })
   },
   getForumPost (id) {
     return instance.get(`forum/post/${id}`)
+  },
+  createForumPost (data) {
+    return instance.post('forum/posts', data)
+  },
+  createForumComment (data) {
+    return instance.post('forum/comments', data)
+  },
+  getForumComments (params) {
+    return instance.get('forum/comment_list', { params })
+  },
+  likeForumPost (postId) {
+    return instance.post('forum/like', { post_id: postId })
+  },
+  likeForumComment (commentId) {
+    return instance.post('forum/comment_like', { comment_id: commentId })
+  },
+  uploadForumImage (formData) {
+    return instance.post('forum/upload_image', formData, {
+      headers: { 'Content-Type': 'multipart/form-data' }
+    })
   },
 
   // Announcements
   getAnnouncements (params) {
     return instance.get('announcement', { params })
+  },
+
+  // Knowledge universe (知识点列表，后端路由带尾斜杠)
+  getKnowledgeUniverse () {
+    return instance.get('knowledge-universe/')
+  },
+
+  // Learning stats (后端路由带尾斜杠，且返回裸 JSON)
+  getLearningStats () {
+    return instance.get('learning-stats/')
   }
 }

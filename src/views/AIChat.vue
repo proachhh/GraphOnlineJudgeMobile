@@ -14,7 +14,7 @@
         </div>
         <div class="bubble">
           <van-loading v-if="msg.loading" type="spinner" size="18px" />
-          <span v-else class="text">{{ msg.text }}</span>
+          <div v-else class="markdown-body" v-html="msg.html || renderMarkdown(msg.text)"></div>
         </div>
       </div>
     </div>
@@ -49,6 +49,7 @@
 
 <script>
 import api from '@/api'
+import { renderMarkdown } from '@/utils/markdown'
 
 export default {
   name: 'AIChat',
@@ -57,12 +58,21 @@ export default {
       inputText: '',
       loading: false,
       messages: [
-        { role: 'ai', text: '你好！我是AI编程助手，有什么可以帮你的？', loading: false }
+        { role: 'ai', text: '你好！我是AI编程助手，有什么可以帮你的？', html: '', loading: false }
       ],
       suggestions: ['如何学习算法?', '推荐一道简单题', '解释动态规划']
     }
   },
+  created () {
+    const preset = sessionStorage.getItem('aiChatPresetQuestion')
+    if (preset) {
+      sessionStorage.removeItem('aiChatPresetQuestion')
+      this.inputText = preset
+      this.$nextTick(() => this.onSend())
+    }
+  },
   methods: {
+    renderMarkdown,
     scrollToBottom () {
       this.$nextTick(() => {
         const el = this.$refs.messages
@@ -77,31 +87,30 @@ export default {
     async onSend () {
       const text = this.inputText.trim()
       if (!text || this.loading) return
-      this.messages.push({ role: 'user', text, loading: false })
+      this.messages.push({ role: 'user', text, html: renderMarkdown(text), loading: false })
       this.inputText = ''
       this.scrollToBottom()
 
-      const aiMsg = { role: 'ai', text: '', loading: true }
+      const aiMsg = { role: 'ai', text: '', html: '', loading: true }
       this.messages.push(aiMsg)
       this.loading = true
+      aiMsg.loading = false
       this.scrollToBottom()
 
       try {
-        const res = await api.sendChat({ message: text })
-        const body = res && res.data
-        let reply = ''
-        if (body && body.data !== undefined && body.data !== null) {
-          const d = body.data
-          if (typeof d === 'string') reply = d
-          else if (d && typeof d === 'object') reply = d.reply || d.message || d.answer || d.text || ''
-        } else if (typeof body === 'string') {
-          reply = body
+        await api.sendChatStream({ message: text }, (chunk) => {
+          aiMsg.text += chunk
+          aiMsg.html = renderMarkdown(aiMsg.text)
+          this.scrollToBottom()
+        })
+        if (!aiMsg.text) {
+          aiMsg.text = '抱歉，我没有收到有效的回复。'
+          aiMsg.html = renderMarkdown(aiMsg.text)
         }
-        aiMsg.text = reply || '抱歉，我没有收到有效的回复。'
       } catch (e) {
         aiMsg.text = '请求失败，请稍后重试。'
+        aiMsg.html = renderMarkdown(aiMsg.text)
       } finally {
-        aiMsg.loading = false
         this.loading = false
         this.scrollToBottom()
       }
@@ -112,11 +121,7 @@ export default {
 
 <style lang="scss" scoped>
 .ai-chat {
-  position: fixed;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
+  height: calc(100vh - 70px);
   display: flex;
   flex-direction: column;
   background: #f2f3f5;
@@ -227,6 +232,44 @@ export default {
       border-radius: 18px;
       height: 36px;
     }
+  }
+}
+
+.markdown-body {
+  ::v-deep {
+    h1, h2, h3, h4, h5, h6 { margin: 8px 0 4px; font-weight: 600; }
+    h1 { font-size: 16px; }
+    h2 { font-size: 15px; }
+    h3 { font-size: 14px; }
+    p { margin: 4px 0; }
+    pre {
+      background: #f6f8fa;
+      padding: 8px;
+      border-radius: 6px;
+      overflow-x: auto;
+      margin: 6px 0;
+    }
+    code {
+      font-family: Menlo, Consolas, monospace;
+      font-size: 13px;
+    }
+    pre code { background: transparent; padding: 0; }
+    p code, li code {
+      background: #f0f1f3;
+      padding: 2px 4px;
+      border-radius: 4px;
+    }
+    ul, ol { padding-left: 18px; margin: 4px 0; }
+    li { margin: 2px 0; }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      margin: 6px 0;
+      th, td { border: 1px solid #ebedf0; padding: 4px 8px; font-size: 13px; }
+      th { background: #f7f8fa; }
+    }
+    img { max-width: 100%; }
+    strong { font-weight: 600; }
   }
 }
 </style>

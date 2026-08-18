@@ -43,22 +43,22 @@
         <div class="post-header__time">{{ formatTime(post.create_time) }}</div>
       </div>
 
-      <!-- Post content -->
-      <div class="post-content" v-html="post.content"></div>
+      <!-- Post content：markdown + 公式渲染 -->
+      <div class="post-content markdown-body" v-html="renderedPost"></div>
 
-      <!-- Post stats -->
-      <div class="post-stats">
-        <span class="post-stats__item">
+      <!-- Post actions -->
+      <div class="post-actions">
+        <span class="post-actions__item">
           <van-icon name="eye-o" />
-          {{ post.view_count || 0 }} 浏览
+          {{ post.view_count || 0 }}
         </span>
-        <span class="post-stats__item">
+        <span class="post-actions__item like-btn" :class="{ liked: postLiked }" @click="onLikePost">
+          <van-icon :name="postLiked ? 'good-job' : 'good-job-o'" />
+          {{ postLikeCount }}
+        </span>
+        <span class="post-actions__item">
           <van-icon name="chat-o" />
-          {{ post.comment_count || 0 }} 回复
-        </span>
-        <span class="post-stats__item">
-          <van-icon name="good-job-o" />
-          {{ post.like_count || 0 }} 赞
+          {{ commentTotal }}
         </span>
       </div>
 
@@ -66,58 +66,98 @@
       <div class="reply-section">
         <div class="reply-section__title">
           回复
-          <span class="reply-section__count">({{ post.comment_count || 0 }})</span>
+          <span class="reply-section__count">({{ commentTotal }})</span>
         </div>
-        <div v-if="replies.length > 0" class="reply-list">
-          <div v-for="reply in replies" :key="reply.id" class="reply-item">
-            <van-image
-              v-if="reply.author && reply.author.avatar"
-              :src="reply.author.avatar"
-              round
-              width="30"
-              height="30"
-              fit="cover"
-            >
-              <template #error>
-                <div class="avatar-fallback avatar-fallback--xs">
-                  <van-icon name="user-o" size="16" />
-                </div>
-              </template>
-            </van-image>
-            <div v-else class="avatar-fallback avatar-fallback--xs">
-              <van-icon name="user-o" size="16" />
-            </div>
-            <div class="reply-item__body">
-              <div class="reply-item__header">
-                <span class="reply-item__author">{{ reply.author ? reply.author.username : '匿名' }}</span>
-                <span class="reply-item__time">{{ formatTime(reply.create_time) }}</span>
+
+        <div v-if="commentsLoading" class="reply-loading">
+          <van-loading size="20px" color="#969799">评论加载中...</van-loading>
+        </div>
+
+        <template v-else>
+          <div v-if="comments.length > 0" class="reply-list">
+            <div v-for="comment in comments" :key="comment.id" class="reply-item">
+              <van-image
+                v-if="comment.author && comment.author.avatar"
+                :src="comment.author.avatar"
+                round
+                width="32"
+                height="32"
+                fit="cover"
+              >
+                <template #error>
+                  <div class="avatar-fallback avatar-fallback--xs">
+                    <van-icon name="user-o" size="16" />
+                  </div>
+                </template>
+              </van-image>
+              <div v-else class="avatar-fallback avatar-fallback--xs">
+                <van-icon name="user-o" size="16" />
               </div>
-              <div class="reply-item__content">{{ reply.content }}</div>
+              <div class="reply-item__body">
+                <div class="reply-item__header">
+                  <span class="reply-item__author">{{ comment.author ? comment.author.username : '匿名' }}</span>
+                  <span class="reply-item__time">{{ formatTime(comment.create_time) }}</span>
+                </div>
+                <div class="reply-item__content markdown-body" v-html="renderText(comment.content)"></div>
+                <div class="reply-item__ops">
+                  <span
+                    class="op like"
+                    :class="{ liked: comment.is_liked }"
+                    @click="onLikeComment(comment)"
+                  >
+                    <van-icon :name="comment.is_liked ? 'good-job' : 'good-job-o'" />
+                    {{ comment.like_count || 0 }}
+                  </span>
+                  <span class="op reply" @click="setReplyTarget(comment)">
+                    <van-icon name="chat-o" />
+                    回复
+                  </span>
+                </div>
+
+                <!-- 楼中楼 -->
+                <div v-if="comment.replies && comment.replies.length" class="sub-replies">
+                  <div v-for="sub in comment.replies" :key="sub.id" class="sub-reply">
+                    <span class="sub-reply__author">{{ sub.author ? sub.author.username : '匿名' }}</span>
+                    <span class="sub-reply__content" v-html="renderText(sub.content)"></span>
+                    <span class="sub-reply__time">{{ formatTime(sub.create_time) }}</span>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
-        </div>
-        <van-empty v-else description="暂无回复，快来抢沙发吧" image="search" />
+          <van-empty v-else description="暂无回复，快来抢沙发吧" image="search" />
+        </template>
       </div>
     </div>
 
-    <!-- Reply input bar -->
+    <van-empty v-else description="帖子不存在" />
+
+    <!-- Reply input bar（移动端可直接回复） -->
     <div v-if="post" class="reply-bar">
-      <van-field
-        v-model="replyText"
-        placeholder="请输入回复内容..."
-        class="reply-bar__input"
-        :border="false"
-        @keyup.enter="onSendReply"
-      />
-      <van-button
-        type="primary"
-        size="small"
-        icon="chat-o"
-        class="reply-bar__btn"
-        @click="onSendReply"
-      >
-        发送
-      </van-button>
+      <div v-if="replyTarget" class="reply-bar__target">
+        回复 @{{ replyTarget.author ? replyTarget.author.username : '匿名' }}
+        <van-icon name="close" @click="replyTarget = null" />
+      </div>
+      <div class="reply-bar__row">
+        <van-field
+          v-model="replyText"
+          placeholder="说点什么..."
+          class="reply-bar__input"
+          :border="false"
+          @keyup.enter="onSendReply"
+        />
+        <van-button
+          type="primary"
+          size="small"
+          color="#1e3a8a"
+          round
+          class="reply-bar__btn"
+          :loading="sending"
+          @click="onSendReply"
+        >
+          发送
+        </van-button>
+      </div>
     </div>
   </div>
 </template>
@@ -125,6 +165,7 @@
 <script>
 import api from '@/api'
 import { Toast } from 'vant'
+import { renderMarkdown } from '@/utils/markdown'
 
 export default {
   name: 'ForumDetail',
@@ -132,37 +173,126 @@ export default {
     return {
       post: null,
       loading: true,
-      replyText: ''
+      replyText: '',
+      replyTarget: null, // 楼中楼回复目标
+      sending: false,
+      comments: [],
+      commentsLoading: true,
+      commentTotal: 0,
+      postLiked: false,
+      postLikeCount: 0
     }
   },
   computed: {
-    replies () {
-      if (!this.post) return []
-      return this.post.comments || []
+    renderedPost () {
+      if (!this.post || !this.post.content) return ''
+      return renderMarkdown(this.post.content)
     }
   },
   created () {
     this.fetchData()
   },
   methods: {
+    renderText (text) {
+      return renderMarkdown(text)
+    },
     async fetchData () {
       this.loading = true
       try {
         const res = await api.getForumPost(this.$route.params.id)
         this.post = (res.data && res.data.data) || null
+        this.commentTotal = (this.post && this.post.comment_count) || 0
+        this.postLikeCount = (this.post && this.post.like_count) || 0
+        this.fetchComments()
       } catch (e) {
-        // interceptor handles error toast
+        this.post = null
       } finally {
         this.loading = false
       }
     },
-    onSendReply () {
-      if (!this.replyText.trim()) {
+    async fetchComments () {
+      this.commentsLoading = true
+      try {
+        const res = await api.getForumComments({
+          post_id: this.$route.params.id,
+          page: 1,
+          limit: 100
+        })
+        const data = (res.data && res.data.data) || {}
+        this.comments = data.results || []
+        this.commentTotal = data.total != null ? data.total : this.commentTotal
+      } catch (e) {
+        this.comments = []
+      } finally {
+        this.commentsLoading = false
+      }
+    },
+    async onSendReply () {
+      const content = this.replyText.trim()
+      if (!content) {
         Toast('请输入回复内容')
         return
       }
-      Toast('请使用PC端回复')
-      this.replyText = ''
+      if (!this.$store.state.user) {
+        Toast('请先登录')
+        this.$router.push('/login')
+        return
+      }
+      this.sending = true
+      try {
+        await api.createForumComment({
+          post_id: this.$route.params.id,
+          content,
+          parent_id: (this.replyTarget && this.replyTarget.id) || ''
+        })
+        Toast.success('回复成功')
+        this.replyText = ''
+        this.replyTarget = null
+        this.commentTotal += 1
+        this.fetchComments() // 重新拉取以获取楼中楼结构
+      } catch (e) {
+        // 拦截器已提示
+      } finally {
+        this.sending = false
+      }
+    },
+    setReplyTarget (comment) {
+      this.replyTarget = comment
+      // 聚焦输入框
+      this.$nextTick(() => {
+        const el = document.querySelector('.reply-bar__input .van-field__control')
+        if (el) el.focus()
+      })
+    },
+    async onLikePost () {
+      if (!this.$store.state.user) {
+        Toast('请先登录')
+        this.$router.push('/login')
+        return
+      }
+      try {
+        const res = await api.likeForumPost(this.post.id)
+        const data = (res.data && res.data.data) || {}
+        this.postLiked = !!data.liked
+        this.postLikeCount = data.like_count != null ? data.like_count : this.postLikeCount
+      } catch (e) {
+        // 拦截器已提示
+      }
+    },
+    async onLikeComment (comment) {
+      if (!this.$store.state.user) {
+        Toast('请先登录')
+        this.$router.push('/login')
+        return
+      }
+      try {
+        const res = await api.likeForumComment(comment.id)
+        const data = (res.data && res.data.data) || {}
+        comment.is_liked = !!data.liked
+        comment.like_count = data.like_count != null ? data.like_count : (comment.like_count || 0)
+      } catch (e) {
+        // 拦截器已提示
+      }
     },
     onClickLeft () {
       this.$router.back()
@@ -188,7 +318,7 @@ export default {
 .forum-detail-page {
   min-height: 100vh;
   background: #f7f8fa;
-  padding-bottom: 60px;
+  padding-bottom: 90px;
 }
 
 .loading-wrap {
@@ -321,13 +451,18 @@ export default {
         font-weight: 600;
       }
     }
+    .katex-display {
+      overflow-x: auto;
+      overflow-y: hidden;
+      padding: 4px 0;
+    }
   }
 }
 
-.post-stats {
+.post-actions {
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: 20px;
   background: #fff;
   padding: 10px 16px;
   margin-bottom: 8px;
@@ -341,6 +476,18 @@ export default {
 
     .van-icon {
       font-size: 15px;
+    }
+
+    &.like-btn {
+      transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+
+      &:active {
+        transform: scale(0.85);
+      }
+
+      &.liked {
+        color: #ee0a24;
+      }
     }
   }
 }
@@ -363,10 +510,16 @@ export default {
   }
 }
 
+.reply-loading {
+  display: flex;
+  justify-content: center;
+  padding: 20px 0;
+}
+
 .reply-list {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
 }
 
 .reply-item {
@@ -406,6 +559,74 @@ export default {
     line-height: 1.5;
     color: #323233;
     word-break: break-word;
+
+    ::v-deep p {
+      margin: 0;
+    }
+  }
+
+  &__ops {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    margin-top: 6px;
+
+    .op {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-size: 12px;
+      color: #969799;
+
+      .van-icon {
+        font-size: 13px;
+      }
+
+      &.liked {
+        color: #ee0a24;
+      }
+
+      &:active {
+        opacity: 0.6;
+      }
+    }
+  }
+}
+
+.sub-replies {
+  margin-top: 10px;
+  padding: 8px 10px;
+  background: #f7f8fa;
+  border-radius: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sub-reply {
+  font-size: 13px;
+  line-height: 1.5;
+  word-break: break-word;
+
+  &__author {
+    color: #1e3a8a;
+    font-weight: 600;
+    margin-right: 6px;
+  }
+
+  &__content {
+    color: #323233;
+
+    ::v-deep p {
+      display: inline;
+      margin: 0;
+    }
+  }
+
+  &__time {
+    margin-left: 8px;
+    font-size: 11px;
+    color: #c8c9cc;
   }
 }
 
@@ -424,8 +645,8 @@ export default {
   }
 
   &--xs {
-    width: 30px;
-    height: 30px;
+    width: 32px;
+    height: 32px;
   }
 }
 
@@ -434,15 +655,30 @@ export default {
   left: 0;
   right: 0;
   bottom: 0;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  background: #fff;
-  border-top: 1px solid #ebedf0;
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(22px) saturate(1.8);
+  -webkit-backdrop-filter: blur(22px) saturate(1.8);
+  border-top: 1px solid rgba(235, 237, 240, 0.9);
   z-index: 100;
-  padding-bottom: calc(8px + constant(safe-area-inset-bottom));
-  padding-bottom: calc(8px + env(safe-area-inset-bottom));
+  padding: 8px 12px calc(8px + env(safe-area-inset-bottom));
+
+  &__target {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    font-size: 12px;
+    color: #1e3a8a;
+    background: #eef2ff;
+    border-radius: 8px;
+    padding: 4px 10px;
+    margin-bottom: 6px;
+  }
+
+  &__row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
 
   &__input {
     flex: 1;
@@ -457,9 +693,8 @@ export default {
 
   &__btn {
     flex-shrink: 0;
-    border-radius: 16px;
     height: 32px;
-    padding: 0 14px;
+    padding: 0 16px;
   }
 }
 </style>

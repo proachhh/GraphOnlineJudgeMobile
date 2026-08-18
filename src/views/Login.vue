@@ -61,7 +61,7 @@ export default {
       this.$router.push('/')
     },
     goRegister () {
-      this.$router.push('/register')
+      this.$toast('请联系管理员注册账号')
     },
     async onLogin () {
       const { username, password } = this.form

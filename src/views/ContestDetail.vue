@@ -200,6 +200,7 @@
 <script>
 import api from '@/api'
 import { Toast } from 'vant'
+import { renderMarkdown } from '@/utils/markdown'
 
 export default {
   name: 'ContestDetail',
@@ -326,29 +327,8 @@ export default {
     },
     renderContent (text) {
       if (!text) return ''
-      const t = String(text)
-      if (/<[a-zA-Z][^>]*>/.test(t)) return t
-      return this.mdToHtml(t)
-    },
-    mdToHtml (text) {
-      let s = String(text)
-      s = s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-      s = s.replace(/```([\s\S]*?)```/g, (_, c) => '<pre><code>' + c.replace(/^\n/, '') + '</code></pre>')
-      s = s.replace(/`([^`]+)`/g, '<code>$1</code>')
-      s = s.replace(/^######\s*(.*)$/gm, '<h6>$1</h6>')
-      s = s.replace(/^#####\s*(.*)$/gm, '<h5>$1</h5>')
-      s = s.replace(/^####\s*(.*)$/gm, '<h4>$1</h4>')
-      s = s.replace(/^###\s*(.*)$/gm, '<h3>$1</h3>')
-      s = s.replace(/^##\s*(.*)$/gm, '<h2>$1</h2>')
-      s = s.replace(/^#\s*(.*)$/gm, '<h1>$1</h1>')
-      s = s.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
-      s = s.replace(/^[\-\*]\s+(.*)$/gm, '<li>$1</li>')
-      s = s.split(/\n{2,}/).map(p => {
-        if (/^<(h\d|pre|li)/.test(p)) return p
-        if (!p.trim()) return ''
-        return '<p>' + p.replace(/\n/g, '<br/>') + '</p>'
-      }).join('')
-      return s
+      // 统一走共享渲染管道（marked + KaTeX 公式）
+      return renderMarkdown(String(text))
     },
     formatTime (iso) {
       if (!iso) return ''
@@ -358,10 +338,11 @@ export default {
       return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes())
     },
     statusLabel (s) {
-      return { '0': '进行中', '1': '即将开始', '-1': '已结束' }[s] || '未知'
+      // 与后端枚举一致：0=未开始(即将开始) 1=进行中 -1=已结束
+      return { '0': '即将开始', '1': '进行中', '-1': '已结束' }[String(s)] || '未知'
     },
     statusType (s) {
-      return { '0': 'success', '1': 'warning', '-1': 'default' }[s] || 'default'
+      return { '0': 'warning', '1': 'success', '-1': 'default' }[String(s)] || 'default'
     },
     contestTypeLabel (t) {
       return { Public: '公开竞赛', 'Password Protected': '密码保护竞赛' }[t] || t || '—'

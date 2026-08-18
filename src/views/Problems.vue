@@ -27,43 +27,44 @@
     </van-tabs>
 
     <div class="list-wrap">
-      <van-list
-        v-model="loading"
-        :finished="finished"
-        :finished-text="finishedText"
-        @load="onLoad"
-      >
-        <template v-if="showSkeleton">
-          <div v-for="n in 6" :key="n" class="skeleton-card">
-            <van-skeleton title :row="2" :loading="true" />
+      <template v-if="showSkeleton">
+        <div v-for="n in 6" :key="n" class="skeleton-card">
+          <van-skeleton title :row="2" :loading="true" />
+        </div>
+      </template>
+      <template v-else>
+        <div
+          v-for="p in problems"
+          :key="p.id || p._id"
+          class="problem-card card-shadow"
+          @click="goDetail(p)"
+        >
+          <div class="card-header">
+            <span class="problem-id">#{{ p._id }}</span>
+            <van-tag :type="diffTagType(p.difficulty)" size="medium">{{ diffLabel(p.difficulty) }}</van-tag>
           </div>
-        </template>
-        <template v-else>
-          <div
-            v-for="p in problems"
-            :key="p.id || p._id"
-            class="problem-card card-shadow"
-            @click="goDetail(p)"
-          >
-            <div class="card-header">
-              <span class="problem-id">#{{ p._id }}</span>
-              <van-tag :type="diffTagType(p.difficulty)" size="medium">{{ diffLabel(p.difficulty) }}</van-tag>
-            </div>
-            <div class="card-title">{{ p.title }}</div>
-            <div class="card-footer">
-              <span class="rate">通过率 {{ acceptanceRate(p) }}</span>
-              <span class="tags" v-if="p.tags && p.tags.length">
-                {{ p.tags.slice(0, 3).join('、') }}
-              </span>
-            </div>
+          <div class="card-title">{{ p.title }}</div>
+          <div class="card-footer">
+            <span class="rate">通过率 {{ acceptanceRate(p) }}</span>
+            <span class="tags" v-if="p.tags && p.tags.length">
+              {{ p.tags.slice(0, 3).join('、') }}
+            </span>
           </div>
-        </template>
-      </van-list>
+        </div>
+
+        <div v-if="loadingMore" class="load-more">
+          <van-loading size="18px" color="#1e3a8a">加载中...</van-loading>
+        </div>
+        <div v-if="finished && problems.length" class="load-more finished">没有更多了</div>
+      </template>
 
       <van-empty
-        v-if="!loading && !showSkeleton && problems.length === 0"
+        v-if="!loading && problems.length === 0"
         description="暂无题目"
       />
+
+      <!-- 无限滚动哨兵：进入视口即加载下一页 -->
+      <div ref="sentinel" class="scroll-sentinel"></div>
     </div>
   </div>
 </template>
@@ -84,7 +85,8 @@ export default {
         { name: '困难', value: 'High' }
       ],
       problems: [],
-      loading: false,
+      loading: true, // 首屏/重置加载
+      loadingMore: false, // 追加加载
       finished: false,
       offset: 0,
       pageSize: 20
@@ -93,17 +95,27 @@ export default {
   computed: {
     showSkeleton () {
       return this.problems.length === 0 && this.loading
-    },
-    finishedText () {
-      return this.problems.length === 0 ? '' : '没有更多了'
     }
   },
+  mounted () {
+    // 确定性首屏加载，不依赖 van-list 的视口探测
+    this.fetchProblems()
+    this.observer = new IntersectionObserver(this.onIntersect, { rootMargin: '320px 0px' })
+    this.$nextTick(() => {
+      if (this.$refs.sentinel) this.observer.observe(this.$refs.sentinel)
+    })
+  },
+  beforeDestroy () {
+    if (this.observer) this.observer.disconnect()
+  },
   methods: {
-    onLoad () {
-      this.fetchProblems()
+    onIntersect (entries) {
+      if (entries[0].isIntersecting && !this.loading && !this.loadingMore && !this.finished) {
+        this.fetchProblems(true)
+      }
     },
-    async fetchProblems () {
-      this.loading = true
+    async fetchProblems (append) {
+      if (append) this.loadingMore = true
       try {
         const res = await api.getProblemList({
           offset: this.offset,
@@ -115,13 +127,14 @@ export default {
         const results = payload.results || (Array.isArray(payload) ? payload : [])
         this.problems.push(...results)
         this.offset += results.length
-        if (results.length < this.pageSize || this.problems.length >= (payload.total || 0)) {
+        if (results.length < this.pageSize) {
           this.finished = true
         }
       } catch (e) {
         this.finished = true
       } finally {
         this.loading = false
+        this.loadingMore = false
       }
     },
     onSearch () {
@@ -164,7 +177,7 @@ export default {
 .problems-page {
   min-height: 100vh;
   background: #f7f8fa;
-  padding-bottom: 60px;
+  padding-bottom: 70px;
 }
 
 .search-action {
@@ -189,6 +202,11 @@ export default {
   border-radius: 10px;
   padding: 12px 14px;
   margin-bottom: 8px;
+  transition: transform 0.15s;
+
+  &:active {
+    transform: scale(0.98);
+  }
 
   .card-header {
     display: flex;
@@ -224,5 +242,21 @@ export default {
       white-space: nowrap;
     }
   }
+}
+
+.load-more {
+  display: flex;
+  justify-content: center;
+  padding: 14px 0 4px;
+  font-size: 12px;
+  color: #969799;
+
+  &.finished {
+    color: #c8c9cc;
+  }
+}
+
+.scroll-sentinel {
+  height: 1px;
 }
 </style>
