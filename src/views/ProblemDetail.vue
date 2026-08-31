@@ -219,9 +219,9 @@ export default {
     renderMarkdown,
     renderContent (text) {
       if (!text) return ''
-      const t = String(text)
-      if (/<[a-zA-Z][^>]*>/.test(t)) return t
-      return renderMarkdown(t)
+      // 统一走 renderMarkdown：内部会先提取 $...$ / \\(...\\) / $$...$$ 数学公式渲染为 KaTeX，
+      // 再按 HTML 或 Markdown 分支输出（含 <p> 等 HTML 标签的描述同样处理 LaTeX）
+      return renderMarkdown(String(text))
     },
     diffLabel (d) {
       return { Low: '简单', Mid: '中等', High: '困难' }[d] || '未分类'

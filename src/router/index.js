@@ -23,7 +23,12 @@ const routes = [
 
 const router = new VueRouter({
   mode: 'history',
-  routes
+  routes,
+  // 页面切换默认回到顶部，避免新页面停留在上一页的滚动位置（从中间开始）
+  scrollBehavior (to, from, savedPosition) {
+    if (savedPosition) return savedPosition
+    return { x: 0, y: 0 }
+  }
 })
 
 export default router

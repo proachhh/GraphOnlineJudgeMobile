@@ -238,16 +238,16 @@ $ios-ease: cubic-bezier(0.32, 0.72, 0, 1);
   justify-content: space-around;
   align-items: center;
   height: 58px;
-  /* 亚克力材质：半透明 + 高饱和度背景模糊 + 多层质感 */
-  background: rgba(255, 255, 255, 0.55);
-  backdrop-filter: blur(28px) saturate(2.2);
-  -webkit-backdrop-filter: blur(28px) saturate(2.2);
+  /* 亚克力材质：更透明的毛玻璃（低不透明度 + 高背景模糊 + 高饱和度） */
+  background: rgba(255, 255, 255, 0.32);
+  backdrop-filter: blur(36px) saturate(1.8);
+  -webkit-backdrop-filter: blur(36px) saturate(1.8);
   border-radius: 29px;
   box-shadow:
-    0 8px 32px rgba(30, 58, 138, 0.16),
-    0 2px 8px rgba(0, 0, 0, 0.06),
-    inset 0 1px 1px rgba(255, 255, 255, 0.9);
-  border: 1px solid rgba(255, 255, 255, 0.55);
+    0 8px 32px rgba(30, 58, 138, 0.14),
+    0 2px 8px rgba(0, 0, 0, 0.05),
+    inset 0 1px 1px rgba(255, 255, 255, 0.75);
+  border: 1px solid rgba(255, 255, 255, 0.4);
   z-index: 999;
   padding: 0 6px;
 

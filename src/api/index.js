@@ -237,6 +237,22 @@ export default {
     return instance.get('knowledge-universe/')
   },
 
+  // 知识点关联题目 / 前后继知识点（学习舱用，后端路由带尾斜杠）
+  getTopicProblems (params) {
+    return instance.get('topic-problems/', { params })
+  },
+  getTopicNeighbors (params) {
+    return instance.get('topic-neighbors/', { params })
+  },
+
+  // 讲义（与 PC 端 oj/api.js 相同端点）
+  getLessonPlanList (params) {
+    return instance.get('lesson_plan', { params })
+  },
+  getLessonPlanDetail (id) {
+    return instance.get('lesson_plan', { params: { id } })
+  },
+
   // Learning stats (后端路由带尾斜杠，且返回裸 JSON)
   getLearningStats () {
     return instance.get('learning-stats/')

@@ -12,8 +12,8 @@
             :src="avatarOf(user)"
           />
           <div class="user-meta">
-            <div class="username">{{ user.username || user.nickname || '用户' }}</div>
-            <div class="motto">{{ user.motto || user.signature || '这个人很懒，什么都没留下' }}</div>
+            <div class="username">{{ usernameOf(user) }}</div>
+            <div class="motto">{{ user.mood || user.motto || '这个人很懒，什么都没留下' }}</div>
           </div>
         </template>
         <template v-else>
@@ -38,11 +38,11 @@
 
       <van-row v-if="user" class="stats">
         <van-col span="6">
-          <div class="stat-num">{{ user.submissionNumber || 0 }}</div>
+          <div class="stat-num">{{ submissionCount }}</div>
           <div class="stat-label">提交数</div>
         </van-col>
         <van-col span="6">
-          <div class="stat-num">{{ user.solved || 0 }}</div>
+          <div class="stat-num">{{ acceptedCount }}</div>
           <div class="stat-label">通过数</div>
         </van-col>
         <van-col span="6">
@@ -50,7 +50,7 @@
           <div class="stat-label">AC率</div>
         </van-col>
         <van-col span="6">
-          <div class="stat-num">{{ user.rank || '-' }}</div>
+          <div class="stat-num">{{ userRank || '-' }}</div>
           <div class="stat-label">排名</div>
         </van-col>
       </van-row>
@@ -125,37 +125,69 @@
         <van-grid :column-num="3" :border="false" class="profile-grid">
           <van-grid-item>
             <div class="grid-block">
-              <div class="grid-num">{{ user && user.submissionNumber || 0 }}</div>
+              <div class="grid-num">{{ submissionCount }}</div>
               <div class="grid-label">提交数</div>
             </div>
           </van-grid-item>
           <van-grid-item>
             <div class="grid-block">
-              <div class="grid-num">{{ user && user.solved || 0 }}</div>
+              <div class="grid-num">{{ acceptedCount }}</div>
               <div class="grid-label">通过数</div>
             </div>
           </van-grid-item>
           <van-grid-item>
             <div class="grid-block">
-              <div class="grid-num">{{ user && user.rank || '-' }}</div>
+              <div class="grid-num">{{ userRank || '-' }}</div>
               <div class="grid-label">排名</div>
             </div>
           </van-grid-item>
         </van-grid>
 
-        <!-- 各难度完成情况 -->
-        <div class="difficulty-section">
-          <div class="difficulty-title">各难度完成情况</div>
-          <van-grid :column-num="3" :border="false" class="difficulty-grid">
-            <van-grid-item v-for="d in difficulties" :key="d.key">
-              <div class="diff-block" :class="d.key">
-                <div class="diff-label">{{ d.label }}</div>
-                <div class="diff-solved">{{ d.solved }}<span class="diff-total">/{{ d.total || '-' }}</span></div>
-                <div class="diff-desc">已通过</div>
+        <!-- 知识点掌握（learning-stats tags） -->
+        <div class="profile-section" v-if="tagStats.length">
+          <div class="section-heading">知识点掌握</div>
+          <div class="tag-list">
+            <div class="tag-item" v-for="(t, i) in tagStats" :key="i">
+              <div class="tag-head">
+                <span class="tag-name">{{ t.tag_name }}</span>
+                <span class="tag-acc">{{ t.accuracy }}%</span>
               </div>
-            </van-grid-item>
-          </van-grid>
+              <van-progress
+                :percentage="t.accuracy"
+                color="#1e3a8a"
+                track-color="#eef2ff"
+                :show-pivot="false"
+                stroke-width="6"
+              />
+            </div>
+          </div>
         </div>
+
+        <!-- 语言统计（learning-stats lang_stats） -->
+        <div class="profile-section" v-if="langStats.length">
+          <div class="section-heading">语言统计</div>
+          <div class="tag-list">
+            <div class="tag-item" v-for="(l, i) in langStats" :key="i">
+              <div class="tag-head">
+                <span class="tag-name">{{ l.lang_name }}</span>
+                <span class="tag-acc">{{ l.accuracy }}%</span>
+              </div>
+              <van-progress
+                :percentage="l.accuracy"
+                color="#07c160"
+                track-color="#eef2ff"
+                :show-pivot="false"
+                stroke-width="6"
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- 超越用户比例 -->
+        <div class="beat-tip" v-if="beatPercent != null">
+          力压群雄，超越了 <span class="beat-num">{{ beatPercent }}%</span> 的用户
+        </div>
+        <van-empty v-if="!profileLoading && !tagStats.length && !langStats.length && beatPercent == null" description="暂无学习数据" />
       </div>
     </van-popup>
   </div>
@@ -173,20 +205,38 @@ export default {
       refreshing: false,
       showProfile: false,
       circleRate: 0,
-      difficulties: [
-        { key: 'easy', label: '简单', solved: 0, total: 0 },
-        { key: 'medium', label: '中等', solved: 0, total: 0 },
-        { key: 'hard', label: '困难', solved: 0, total: 0 }
-      ],
+      userRank: null,
+      profileLoading: false,
+      profileStats: null,
       defaultAvatar: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><rect width="64" height="64" fill="%23ebedf0"/><circle cx="32" cy="24" r="10" fill="%23c8c9cc"/><path d="M12 56c0-12 9-20 20-20s20 8 20 20" fill="%23c8c9cc"/></svg>'
     }
   },
   computed: {
+    // 后端 UserProfile 字段为下划线风格：submission_number / accepted_number
+    submissionCount () {
+      const v = this.user && (this.user.submission_number != null ? this.user.submission_number : this.user.submissionNumber)
+      return v || 0
+    },
+    acceptedCount () {
+      const v = this.user && (this.user.accepted_number != null ? this.user.accepted_number : this.user.solved)
+      return v || 0
+    },
     acRate () {
-      const sub = this.user && this.user.submissionNumber
-      const solved = this.user && this.user.solved
+      const sub = this.submissionCount
       if (!sub) return 0
-      return Math.round(((solved || 0) / sub) * 100)
+      return Math.round((this.acceptedCount / sub) * 100)
+    },
+    tagStats () {
+      const t = this.profileStats && this.profileStats.tags
+      return Array.isArray(t) ? t : []
+    },
+    langStats () {
+      const l = this.profileStats && this.profileStats.lang_stats
+      return Array.isArray(l) ? l : []
+    },
+    beatPercent () {
+      const b = this.profileStats && this.profileStats.beat_percent
+      return (typeof b === 'number') ? b : null
     }
   },
   created () {
@@ -196,13 +246,33 @@ export default {
     avatarOf (u) {
       return (u && (u.avatar || u.avatarUrl)) || this.defaultAvatar
     },
+    // profile 接口的 username 嵌套在 user 对象内
+    usernameOf (u) {
+      return (u && ((u.user && u.user.username) || u.username || u.nickname)) || '用户'
+    },
     async loadUser () {
       try {
         const res = await api.getUserInfo()
         this.user = res.data.data
         this.$store.commit('SET_USER', res.data.data)
+        this.loadRank()
       } catch (e) {
         this.user = null
+      }
+    },
+    // 通过排行榜接口计算当前用户名次
+    async loadRank () {
+      if (this.userRank) return
+      try {
+        const username = this.usernameOf(this.user)
+        if (!username) return
+        const res = await api.getRanking({ offset: 0, limit: 250 })
+        const payload = res && res.data && res.data.data
+        const items = (payload && (payload.results || payload)) || []
+        const idx = items.findIndex(it => (it.user && it.user.username) === username)
+        if (idx >= 0) this.userRank = idx + 1
+      } catch (e) {
+        // 排名接口不可用时保留 '-'
       }
     },
     async onRefresh () {
@@ -221,43 +291,18 @@ export default {
       this.circleRate = 0
       this.loadLearningStats()
     },
-    difficultyLabel (raw) {
-      const map = {
-        easy: '简单', Easy: '简单', '0': '简单', Low: '简单',
-        medium: '中等', Medium: '中等', '1': '中等', Mid: '中等',
-        hard: '困难', Hard: '困难', '2': '困难', High: '困难', High3: '困难'
-      }
-      return map[raw] || raw || '—'
-    },
+    // learning-stats 接口返回：total_submissions / total_ac / accuracy / beat_percent / tags / lang_stats
     async loadLearningStats () {
+      if (this.profileStats) return
+      this.profileLoading = true
       try {
         const res = await api.getLearningStats()
-        const data = (res && res.data && res.data.data) || {}
-        let diffData = data.difficulty_stats || data.difficulties || data.difficulty || null
-        let items = []
-        if (Array.isArray(diffData)) {
-          items = diffData.map(d => ({
-            key: String((d.difficulty || d.level || d.name || '').toLowerCase()),
-            label: this.difficultyLabel(d.difficulty || d.level || d.name),
-            solved: d.solved || d.solved_count || d.solvedNumber || 0,
-            total: d.total || d.total_count || 0
-          }))
-        } else if (diffData && typeof diffData === 'object') {
-          items = Object.keys(diffData).map(k => {
-            const v = diffData[k]
-            return {
-              key: String(k).toLowerCase(),
-              label: this.difficultyLabel(k),
-              solved: (v && (v.solved || v.solved_count)) || (typeof v === 'number' ? v : 0),
-              total: (v && (v.total || v.total_count)) || 0
-            }
-          })
-        }
-        if (items.length) {
-          this.difficulties = items
-        }
+        const d = (res && res.data && (res.data.data || res.data)) || null
+        this.profileStats = (d && typeof d === 'object' && !Array.isArray(d)) ? d : null
       } catch (e) {
-        // 接口不可用时保留默认占位数据
+        this.profileStats = null
+      } finally {
+        this.profileLoading = false
       }
     },
     async onLogout () {
@@ -386,8 +431,10 @@ export default {
   }
 }
 
-.difficulty-section {
-  .difficulty-title {
+.profile-section {
+  margin-bottom: 18px;
+
+  .section-heading {
     position: relative;
     margin-bottom: 10px;
     padding-left: 10px;
@@ -409,48 +456,43 @@ export default {
   }
 }
 
-.difficulty-grid {
-  .diff-block {
-    text-align: center;
-    padding: 10px 4px;
-    border-radius: 8px;
-    background: #f7f8fa;
-  }
+.tag-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
 
-  .diff-label {
-    font-size: 13px;
-    color: #646566;
-    margin-bottom: 6px;
-  }
+  .tag-item {
+    .tag-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
 
-  .diff-solved {
-    font-size: 20px;
-    font-weight: 700;
+      .tag-name {
+        font-size: 13px;
+        color: #323233;
+        font-weight: 500;
+      }
+
+      .tag-acc {
+        font-size: 12px;
+        color: #1e3a8a;
+        font-weight: 600;
+      }
+    }
+  }
+}
+
+.beat-tip {
+  text-align: center;
+  font-size: 13px;
+  color: #969799;
+  padding: 6px 0 2px;
+
+  .beat-num {
     color: #1e3a8a;
-  }
-
-  .diff-total {
-    font-size: 13px;
-    font-weight: 400;
-    color: #969799;
-  }
-
-  .diff-desc {
-    margin-top: 2px;
-    font-size: 11px;
-    color: #969799;
-  }
-
-  .diff-block.easy .diff-solved {
-    color: #07c160;
-  }
-
-  .diff-block.medium .diff-solved {
-    color: #ff976a;
-  }
-
-  .diff-block.hard .diff-solved {
-    color: #ee0a24;
+    font-weight: 700;
+    font-size: 15px;
   }
 }
 </style>
