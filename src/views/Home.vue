@@ -5,7 +5,7 @@
 
     <!-- Announcements -->
     <div class="section">
-      <div class="section-title">公告</div>
+      <div class="section-title">{{ $t('home.announcements') }}</div>
       <van-skeleton :row="3" :loading="loading" class="block-skeleton">
         <div v-if="announcements.length" class="ann-list">
           <div
@@ -23,13 +23,13 @@
             <div class="ann-time">{{ formatTime(a.create_time) }}</div>
           </div>
         </div>
-        <van-empty v-else description="暂无公告" />
+        <van-empty v-else :description="$t('home.noAnnouncement')" />
       </van-skeleton>
     </div>
 
     <!-- Knowledge points -->
     <div class="section">
-      <div class="section-title">知识点</div>
+      <div class="section-title">{{ $t('home.knowledgePoints') }}</div>
       <van-skeleton :row="3" :loading="loading" class="block-skeleton">
         <div v-if="knowledgeNodes.length" class="know-list">
           <div
@@ -40,10 +40,10 @@
           >
             <div class="know-header">
               <span class="know-name">{{ k.name }}</span>
-              <van-tag plain type="primary">{{ problemCountOf(k) }} 题</van-tag>
+              <van-tag plain type="primary">{{ $t('home.problemCount', { n: problemCountOf(k) }) }}</van-tag>
             </div>
             <div class="know-mastery">
-              <span class="mastery-label">掌握度</span>
+              <span class="mastery-label">{{ $t('home.mastery') }}</span>
               <van-progress
                 :percentage="masteryOf(k)"
                 color="#1e3a8a"
@@ -55,13 +55,13 @@
             </div>
           </div>
         </div>
-        <van-empty v-else description="暂无知识点" />
+        <van-empty v-else :description="$t('home.noKnowledge')" />
       </van-skeleton>
     </div>
 
     <!-- Hot problems -->
     <div class="section">
-      <div class="section-title">热门题目</div>
+      <div class="section-title">{{ $t('home.hotProblems') }}</div>
       <van-skeleton title :row="3" :loading="loading" class="hot-skeleton">
         <div v-if="hotProblems.length" class="hot-list">
           <van-card
@@ -72,14 +72,14 @@
             :desc="acceptanceText(p)"
           >
             <template #tags>
-              <van-tag type="danger">热门</van-tag>
+              <van-tag type="danger">{{ $t('home.hot') }}</van-tag>
             </template>
             <template #footer>
-              <van-button size="small" plain type="primary" @click="goProblem(p)">去练习</van-button>
+              <van-button size="small" plain type="primary" @click="goProblem(p)">{{ $t('home.goPractice') }}</van-button>
             </template>
           </van-card>
         </div>
-        <van-empty v-else description="暂无热门题目" />
+        <van-empty v-else :description="$t('home.noHotProblems')" />
       </van-skeleton>
     </div>
 
@@ -170,9 +170,9 @@ export default {
     acceptanceText (p) {
       const total = p.total_submit || 0
       const ac = p.total_accepted || 0
-      if (!total) return '暂无提交数据'
+      if (!total) return this.$t('home.noSubmissionData')
       const rate = Math.round((ac / total) * 100)
-      return `通过率 ${rate}% · 提交 ${total}`
+      return this.$t('home.acceptanceSummary', { rate, total })
     },
     async fetchData () {
       this.loading = true

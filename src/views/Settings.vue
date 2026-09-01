@@ -1,28 +1,38 @@
 <template>
   <div class="settings-page">
-    <van-nav-bar title="设置" left-arrow @click-left="$router.back()" fixed placeholder />
+    <van-nav-bar :title="$t('m.settings.title')" left-arrow @click-left="$router.back()" fixed placeholder />
+
+    <!-- 通用：语言切换 -->
+    <van-cell-group :title="$t('m.settings.general')" class="section">
+      <van-cell
+        :title="$t('m.common.language')"
+        :value="currentLanguageLabel"
+        is-link
+        @click="showLangSheet = true"
+      />
+    </van-cell-group>
 
     <!-- 修改密码 -->
-    <van-cell-group title="修改密码" class="section">
+    <van-cell-group :title="$t('m.settings.changePassword')" class="section">
       <van-field
         v-model="pwdForm.old_password"
         type="password"
-        label="旧密码"
-        placeholder="请输入旧密码"
+        :label="$t('m.settings.oldPassword')"
+        :placeholder="$t('m.settings.oldPasswordPlaceholder')"
         clearable
       />
       <van-field
         v-model="pwdForm.new_password"
         type="password"
-        label="新密码"
-        placeholder="不少于6位"
+        :label="$t('m.settings.newPassword')"
+        :placeholder="$t('m.settings.newPasswordPlaceholder')"
         clearable
       />
       <van-field
         v-model="pwdForm.confirm_password"
         type="password"
-        label="确认密码"
-        placeholder="请再次输入新密码"
+        :label="$t('m.settings.confirmPassword')"
+        :placeholder="$t('m.settings.confirmPasswordPlaceholder')"
         clearable
       />
     </van-cell-group>
@@ -35,12 +45,12 @@
         :loading="pwdLoading"
         @click="onChangePassword"
       >
-        提交修改
+        {{ $t('m.common.submit') }}
       </van-button>
     </div>
 
     <!-- 修改头像 -->
-    <van-cell-group title="修改头像" class="section">
+    <van-cell-group :title="$t('m.settings.changeAvatar')" class="section">
       <div class="avatar-row">
         <van-image
           round
@@ -63,10 +73,10 @@
               size="small"
               round
             >
-              选择图片
+              {{ $t('m.settings.chooseImage') }}
             </van-button>
           </van-uploader>
-          <div class="avatar-tip">支持 JPG / PNG，建议尺寸 200x200</div>
+          <div class="avatar-tip">{{ $t('m.settings.avatarTip') }}</div>
         </div>
       </div>
     </van-cell-group>
@@ -80,21 +90,29 @@
         :disabled="!avatarData"
         @click="onUpdateAvatar"
       >
-        上传头像
+        {{ $t('m.settings.uploadAvatar') }}
       </van-button>
     </div>
 
     <!-- 关于 -->
-    <van-cell-group title="关于" class="section">
-      <van-cell title="版本号" :value="version" />
-      <van-cell title="应用名称" value="GraphOnlineJudge" />
+    <van-cell-group :title="$t('m.settings.about')" class="section">
+      <van-cell :title="$t('m.settings.currentVersion')" :value="version" />
+      <van-cell :title="$t('m.settings.appName')" value="GraphOnlineJudge" />
     </van-cell-group>
+
+    <!-- 语言选择 -->
+    <van-action-sheet
+      v-model="showLangSheet"
+      :actions="langActions"
+      @select="onSelectLanguage"
+    />
   </div>
 </template>
 
 <script>
 import api from '@/api'
 import { Toast } from 'vant'
+import { languages, setLanguage } from '@/i18n'
 
 export default {
   name: 'Settings',
@@ -110,13 +128,31 @@ export default {
       avatarPreview: '',
       avatarLoading: false,
       version: 'v1.0.0',
+      showLangSheet: false,
       defaultAvatar: 'data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80"><rect width="80" height="80" fill="%23ebedf0"/><circle cx="40" cy="30" r="12" fill="%23c8c9cc"/><path d="M16 70c0-14 11-24 24-24s24 10 24 24" fill="%23c8c9cc"/></svg>'
+    }
+  },
+  computed: {
+    currentLanguageLabel () {
+      const lang = languages.find(l => l.value === this.$i18n.locale)
+      return lang ? lang.label : ''
+    },
+    langActions () {
+      return languages.map(l => ({
+        name: langLabel(l, this.$i18n.locale),
+        value: l.value
+      }))
     }
   },
   created () {
     this.loadUser()
   },
   methods: {
+    onSelectLanguage (action) {
+      setLanguage(action.value)
+      this.showLangSheet = false
+      Toast.success(this.$t('m.settings.languageSwitched'))
+    },
     async loadUser () {
       try {
         const res = await api.getUserInfo()
@@ -144,18 +180,18 @@ export default {
         this.avatarData = base64
         this.avatarPreview = base64
       } catch (e) {
-        Toast.fail('图片读取失败')
+        Toast.fail(this.$t('m.settings.imageReadFailed'))
       }
     },
     async onUpdateAvatar () {
       if (!this.avatarData) {
-        Toast('请先选择图片')
+        Toast(this.$t('m.settings.chooseImageFirst'))
         return
       }
       this.avatarLoading = true
       try {
         await api.updateProfile({ avatar: this.avatarData })
-        Toast.success('头像更新成功')
+        Toast.success(this.$t('m.settings.avatarUpdated'))
         this.avatarData = ''
         // 同步更新本地用户信息
         try {
@@ -175,21 +211,21 @@ export default {
     async onChangePassword () {
       const { old_password, new_password, confirm_password } = this.pwdForm
       if (!old_password || !new_password || !confirm_password) {
-        Toast('请填写所有字段')
+        Toast(this.$t('m.settings.fillAllFields'))
         return
       }
       if (new_password.length < 6) {
-        Toast.fail('新密码不少于6位')
+        Toast.fail(this.$t('m.settings.passwordTooShort'))
         return
       }
       if (new_password !== confirm_password) {
-        Toast.fail('两次密码不一致')
+        Toast.fail(this.$t('m.settings.passwordMismatch'))
         return
       }
       this.pwdLoading = true
       try {
         await api.changePassword({ old_password, new_password })
-        Toast.success('密码修改成功')
+        Toast.success(this.$t('m.settings.passwordChanged'))
         this.pwdForm = {
           old_password: '',
           new_password: '',
@@ -202,6 +238,11 @@ export default {
       }
     }
   }
+}
+
+// 生成语言选项文案：当前语言高亮标记
+function langLabel (lang, currentLocale) {
+  return lang.value === currentLocale ? `${lang.label} ✓` : lang.label
 }
 </script>
 

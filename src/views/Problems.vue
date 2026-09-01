@@ -1,17 +1,17 @@
 <template>
   <div class="problems-page">
-    <van-nav-bar title="题目列表" />
+    <van-nav-bar :title="$t('problems.listTitle')" />
 
     <van-search
       v-model="keyword"
-      placeholder="搜索题号或标题"
+      :placeholder="$t('problems.searchPlaceholder')"
       shape="round"
       show-action
       @search="onSearch"
       @clear="onClear"
     >
       <template #action>
-        <div class="search-action" @click="onSearch">搜索</div>
+        <div class="search-action" @click="onSearch">{{ $t('common.search') }}</div>
       </template>
     </van-search>
 
@@ -45,22 +45,22 @@
           </div>
           <div class="card-title">{{ p.title }}</div>
           <div class="card-footer">
-            <span class="rate">通过率 {{ acceptanceRate(p) }}</span>
+            <span class="rate">{{ $t('problems.acRate') }} {{ acceptanceRate(p) }}</span>
             <span class="tags" v-if="p.tags && p.tags.length">
-              {{ p.tags.slice(0, 3).join('、') }}
+              {{ p.tags.slice(0, 3).join($t('problems.tagSeparator')) }}
             </span>
           </div>
         </div>
 
         <div v-if="loadingMore" class="load-more">
-          <van-loading size="18px" color="#1e3a8a">加载中...</van-loading>
+          <van-loading size="18px" color="#1e3a8a">{{ $t('common.loading') }}</van-loading>
         </div>
-        <div v-if="finished && problems.length" class="load-more finished">没有更多了</div>
+        <div v-if="finished && problems.length" class="load-more finished">{{ $t('common.noMore') }}</div>
       </template>
 
       <van-empty
         v-if="!loading && problems.length === 0"
-        description="暂无题目"
+        :description="$t('problems.noProblem')"
       />
 
       <!-- 无限滚动哨兵：进入视口即加载下一页 -->
@@ -78,12 +78,6 @@ export default {
     return {
       keyword: '',
       activeTab: 0,
-      tabs: [
-        { name: '全部', value: '' },
-        { name: '简单', value: 'Low' },
-        { name: '中等', value: 'Mid' },
-        { name: '困难', value: 'High' }
-      ],
       problems: [],
       loading: true, // 首屏/重置加载
       loadingMore: false, // 追加加载
@@ -93,6 +87,14 @@ export default {
     }
   },
   computed: {
+    tabs () {
+      return [
+        { name: this.$t('problems.difficultyAll'), value: '' },
+        { name: this.$t('problems.easy'), value: 'Low' },
+        { name: this.$t('problems.medium'), value: 'Mid' },
+        { name: this.$t('problems.hard'), value: 'High' }
+      ]
+    },
     showSkeleton () {
       return this.problems.length === 0 && this.loading
     }
@@ -158,7 +160,7 @@ export default {
       this.$router.push('/problem/' + p._id)
     },
     diffLabel (d) {
-      return { Low: '简单', Mid: '中等', High: '困难' }[d] || '未分类'
+      return { Low: this.$t('problems.easy'), Mid: this.$t('problems.medium'), High: this.$t('problems.hard') }[d] || this.$t('problems.unclassified')
     },
     diffTagType (d) {
       return { Low: 'success', Mid: 'warning', High: 'danger' }[d] || 'default'

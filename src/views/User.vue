@@ -1,6 +1,6 @@
 <template>
   <div class="user-page">
-    <van-nav-bar title="我的" />
+    <van-nav-bar :title="$t('user.title')" />
 
     <van-pull-refresh v-model="refreshing" @refresh="onRefresh">
       <div class="user-card">
@@ -13,7 +13,7 @@
           />
           <div class="user-meta">
             <div class="username">{{ usernameOf(user) }}</div>
-            <div class="motto">{{ user.mood || user.motto || '这个人很懒，什么都没留下' }}</div>
+            <div class="motto">{{ user.mood || user.motto || $t('user.lazyMotto') }}</div>
           </div>
         </template>
         <template v-else>
@@ -24,14 +24,14 @@
             :src="defaultAvatar"
           />
           <div class="user-meta">
-            <div class="username">未登录</div>
+            <div class="username">{{ $t('user.notLoggedIn') }}</div>
             <van-button
               type="primary"
               color="#1e3a8a"
               size="small"
               round
               @click="goLogin"
-            >登录 / 注册</van-button>
+            >{{ $t('common.login') }} / {{ $t('common.register') }}</van-button>
           </div>
         </template>
       </div>
@@ -39,56 +39,56 @@
       <van-row v-if="user" class="stats">
         <van-col span="6">
           <div class="stat-num">{{ submissionCount }}</div>
-          <div class="stat-label">提交数</div>
+          <div class="stat-label">{{ $t('user.submissions') }}</div>
         </van-col>
         <van-col span="6">
           <div class="stat-num">{{ acceptedCount }}</div>
-          <div class="stat-label">通过数</div>
+          <div class="stat-label">{{ $t('user.accepted') }}</div>
         </van-col>
         <van-col span="6">
           <div class="stat-num">{{ acRate }}%</div>
-          <div class="stat-label">AC率</div>
+          <div class="stat-label">{{ $t('user.acRate') }}</div>
         </van-col>
         <van-col span="6">
           <div class="stat-num">{{ userRank || '-' }}</div>
-          <div class="stat-label">排名</div>
+          <div class="stat-label">{{ $t('user.rank') }}</div>
         </van-col>
       </van-row>
 
       <van-cell-group class="menu" :border="false">
         <van-cell
-          title="我的提交"
+          :title="$t('user.mySubmissions')"
           icon="records"
           is-link
           @click="$router.push('/submissions')"
         />
         <van-cell
-          title="排名"
+          :title="$t('user.rank')"
           icon="medal-o"
           is-link
           @click="$router.push('/ranking')"
         />
         <van-cell
-          title="论坛社区"
+          :title="$t('user.forum')"
           icon="chat-o"
           is-link
           @click="$router.push('/forum')"
         />
         <van-cell
-          title="学习画像"
+          :title="$t('user.profile')"
           icon="chart-trending-o"
           is-link
           @click="onShowProfile"
         />
         <van-cell
-          title="设置"
+          :title="$t('common.settings')"
           icon="setting-o"
           is-link
           @click="onSetting"
         />
         <van-cell
           v-if="user"
-          title="退出登录"
+          :title="$t('common.logout')"
           icon="close"
           is-link
           @click="onLogout"
@@ -105,7 +105,7 @@
       :style="{ maxHeight: '85%' }"
     >
       <div class="profile-popup">
-        <div class="popup-title">学习画像</div>
+        <div class="popup-title">{{ $t('profile.title') }}</div>
 
         <!-- AC率进度环 -->
         <div class="profile-circle">
@@ -118,7 +118,7 @@
             layer-color="#ebedf0"
             size="120px"
           />
-          <div class="circle-label">AC率</div>
+          <div class="circle-label">{{ $t('user.acRate') }}</div>
         </div>
 
         <!-- 基础统计 -->
@@ -126,26 +126,26 @@
           <van-grid-item>
             <div class="grid-block">
               <div class="grid-num">{{ submissionCount }}</div>
-              <div class="grid-label">提交数</div>
+              <div class="grid-label">{{ $t('user.submissions') }}</div>
             </div>
           </van-grid-item>
           <van-grid-item>
             <div class="grid-block">
               <div class="grid-num">{{ acceptedCount }}</div>
-              <div class="grid-label">通过数</div>
+              <div class="grid-label">{{ $t('user.accepted') }}</div>
             </div>
           </van-grid-item>
           <van-grid-item>
             <div class="grid-block">
               <div class="grid-num">{{ userRank || '-' }}</div>
-              <div class="grid-label">排名</div>
+              <div class="grid-label">{{ $t('user.rank') }}</div>
             </div>
           </van-grid-item>
         </van-grid>
 
         <!-- 知识点掌握（learning-stats tags） -->
         <div class="profile-section" v-if="tagStats.length">
-          <div class="section-heading">知识点掌握</div>
+          <div class="section-heading">{{ $t('profile.knowledgeMastery') }}</div>
           <div class="tag-list">
             <div class="tag-item" v-for="(t, i) in tagStats" :key="i">
               <div class="tag-head">
@@ -165,7 +165,7 @@
 
         <!-- 语言统计（learning-stats lang_stats） -->
         <div class="profile-section" v-if="langStats.length">
-          <div class="section-heading">语言统计</div>
+          <div class="section-heading">{{ $t('profile.langStats') }}</div>
           <div class="tag-list">
             <div class="tag-item" v-for="(l, i) in langStats" :key="i">
               <div class="tag-head">
@@ -185,9 +185,9 @@
 
         <!-- 超越用户比例 -->
         <div class="beat-tip" v-if="beatPercent != null">
-          力压群雄，超越了 <span class="beat-num">{{ beatPercent }}%</span> 的用户
+          {{ $t('profile.beatUsers', { percent: beatPercent }) }}
         </div>
-        <van-empty v-if="!profileLoading && !tagStats.length && !langStats.length && beatPercent == null" description="暂无学习数据" />
+        <van-empty v-if="!profileLoading && !tagStats.length && !langStats.length && beatPercent == null" :description="$t('user.noLearningData')" />
       </div>
     </van-popup>
   </div>
@@ -248,7 +248,7 @@ export default {
     },
     // profile 接口的 username 嵌套在 user 对象内
     usernameOf (u) {
-      return (u && ((u.user && u.user.username) || u.username || u.nickname)) || '用户'
+      return (u && ((u.user && u.user.username) || u.username || u.nickname)) || this.$t('user.defaultName')
     },
     async loadUser () {
       try {
@@ -278,7 +278,7 @@ export default {
     async onRefresh () {
       await this.loadUser()
       this.refreshing = false
-      Toast('刷新成功')
+      Toast(this.$t('common.refreshSuccess'))
     },
     goLogin () {
       this.$router.push('/login')
@@ -313,7 +313,7 @@ export default {
       }
       this.$store.commit('CLEAR_USER')
       this.user = null
-      Toast.success('已退出登录')
+      Toast.success(this.$t('user.logoutSuccess'))
       this.$router.replace('/login')
     }
   }

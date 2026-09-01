@@ -25,7 +25,7 @@
         @click.native="onTabClick(i)"
       >
         <van-icon :name="tab.icon" />
-        <span>{{ tab.label }}</span>
+        <span>{{ $t(tab.label) }}</span>
       </router-link>
     </nav>
   </div>
@@ -39,12 +39,12 @@ export default {
       activeTab: 0,
       transitionName: '',
       tabs: [
-        { label: '首页', icon: 'home-o', path: '/' },
-        { label: '题目', icon: 'search', path: '/problems' },
-        { label: '竞赛', icon: 'medal-o', path: '/contests' },
-        { label: 'AI', icon: 'chat-o', path: '/ai-chat' },
-        { label: '论坛', icon: 'comment-o', path: '/forum' },
-        { label: '我的', icon: 'user-o', path: '/user' }
+        { label: 'tabBar.home', icon: 'home-o', path: '/' },
+        { label: 'tabBar.problems', icon: 'search', path: '/problems' },
+        { label: 'tabBar.contests', icon: 'medal-o', path: '/contests' },
+        { label: 'tabBar.ai', icon: 'chat-o', path: '/ai-chat' },
+        { label: 'tabBar.forum', icon: 'comment-o', path: '/forum' },
+        { label: 'tabBar.mine', icon: 'user-o', path: '/user' }
       ]
     }
   },

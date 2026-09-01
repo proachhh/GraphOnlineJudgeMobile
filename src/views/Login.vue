@@ -1,11 +1,11 @@
 <template>
   <div class="login-page">
-    <van-nav-bar title="登录" left-arrow @click-left="goBack" />
+    <van-nav-bar :title="$t('common.login')" left-arrow @click-left="goBack" />
 
     <div class="login-content">
       <div class="logo-circle">OJ</div>
-      <div class="login-title">登录</div>
-      <div class="login-subtitle">知识图谱OJ · 智能编程学习平台</div>
+      <div class="login-title">{{ $t('common.login') }}</div>
+      <div class="login-subtitle">{{ $t('login.brand') }}</div>
 
       <div class="form-card">
         <van-cell-group :border="false">
@@ -13,14 +13,14 @@
             v-model="form.username"
             clearable
             left-icon="manager-o"
-            placeholder="请输入用户名"
+            :placeholder="$t('login.usernamePlaceholder')"
             @keyup.enter="onLogin"
           />
           <van-field
             v-model="form.password"
             type="password"
             left-icon="lock"
-            placeholder="请输入密码"
+            :placeholder="$t('login.passwordPlaceholder')"
             @keyup.enter="onLogin"
           />
         </van-cell-group>
@@ -34,10 +34,10 @@
         :loading="submitting"
         @click="onLogin"
       >
-        登录
+        {{ $t('login.loginBtn') }}
       </van-button>
 
-      <div class="register-link" @click="goRegister">还没有账号？立即注册</div>
+      <div class="register-link" @click="goRegister">{{ $t('login.noAccount') }}{{ $t('login.goRegister') }}</div>
     </div>
   </div>
 </template>
@@ -61,18 +61,18 @@ export default {
       this.$router.push('/')
     },
     goRegister () {
-      this.$toast('请联系管理员注册账号')
+      this.$toast(this.$t('login.contactAdmin'))
     },
     async onLogin () {
       const { username, password } = this.form
       if (!username || !password) {
-        this.$toast.fail('请输入用户名和密码')
+        this.$toast.fail(this.$t('login.fillBoth'))
         return
       }
       this.submitting = true
       try {
         await api.login({ username, password })
-        this.$toast.success('登录成功')
+        this.$toast.success(this.$t('login.loginSuccess'))
         this.$router.push('/user')
       } catch (e) {
         // error toast is handled by the api interceptor
