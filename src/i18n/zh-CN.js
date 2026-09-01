@@ -21,7 +21,10 @@ export default {
     settings: '设置',
     language: '语言',
     networkError: '网络异常，请稍后重试',
-    refreshSuccess: '刷新成功'
+    refreshSuccess: '刷新成功',
+    loginRequired: '请先登录',
+    today: '今天',
+    unknown: '未知'
   },
   // 底部导航
   tabBar: {
@@ -83,7 +86,19 @@ export default {
     memoryLimit: '内存限制',
     tags: '标签',
     submitted: '已提交',
-    acRate: '通过率'
+    acRate: '通过率',
+    id: '题号',
+    difficulty: '难度',
+    sampleInput: '样例输入',
+    sampleOutput: '样例输出',
+    loadFailed: '题目加载失败',
+    navTitle: '题目详情',
+    language: '语言',
+    selectLanguage: '请选择',
+    codePlaceholder: '请输入代码',
+    submitSuccess: '提交成功',
+    emptyCode: '请输入代码',
+    selectLangFirst: '请选择语言'
   },
   // 登录
   login: {
@@ -157,12 +172,33 @@ export default {
     title: '社区',
     newPost: '发布动态',
     postTitle: '标题（必填）',
-    postContent: '分享你的想法...',
+    postContent: '分享你的想法...（支持 Markdown 与公式）',
     publish: '发布',
     like: '点赞',
     comment: '评论',
     bookmark: '收藏',
-    reply: '回复'
+    reply: '回复',
+    anonymous: '匿名',
+    pinned: '置顶',
+    emptyPosts: '暂无帖子，快来抢沙发',
+    category: '版块',
+    selectCategory: '选择版块',
+    publishSuccess: '发布成功',
+    titleRequired: '请输入标题',
+    contentRequired: '请输入内容',
+    categoryRequired: '请选择版块',
+    richContentHint: '（图片/富文本内容，点击查看）'
+  },
+  // 帖子详情
+  forumDetail: {
+    title: '帖子详情',
+    commentsLoading: '评论加载中...',
+    noComments: '暂无回复，快来抢沙发吧',
+    postNotFound: '帖子不存在',
+    replyTo: '回复',
+    replyPlaceholder: '说点什么...',
+    replyRequired: '请输入回复内容',
+    replySuccess: '回复成功'
   },
   // 竞赛
   contests: {
@@ -170,7 +206,29 @@ export default {
     ongoing: '进行中',
     upcoming: '即将开始',
     ended: '已结束',
-    noContest: '暂无竞赛'
+    noContest: '暂无竞赛',
+    unknown: '未知',
+    ruleACM: 'ACM 赛制',
+    ruleOI: 'OI 赛制'
+  },
+  // 竞赛详情
+  contestDetail: {
+    title: '竞赛详情',
+    realTimeRank: '实时排名',
+    nonRealTimeRank: '非实时排名',
+    description: '竞赛说明',
+    problemList: '题目列表',
+    noProblems: '暂无题目',
+    loadFailed: '竞赛加载失败',
+    viewRanking: '查看排名',
+    ranking: '竞赛排名',
+    rankCol: '名次',
+    noRanking: '暂无排名数据',
+    acCount: 'AC数',
+    totalScore: '总分',
+    points: '分',
+    public: '公开竞赛',
+    passwordProtected: '密码保护竞赛'
   },
   // AI 聊天
   aiChat: {
@@ -178,7 +236,12 @@ export default {
     inputPlaceholder: '输入你的问题...',
     send: '发送',
     thinking: '思考中...',
-    welcome: '你好！我是你的 AI 编程助手，有什么可以帮你？'
+    welcome: '你好！我是你的 AI 编程助手，有什么可以帮你？',
+    noReply: '抱歉，我没有收到有效的回复。',
+    requestFailed: '请求失败，请稍后重试。',
+    suggestion1: '如何学习算法?',
+    suggestion2: '推荐一道简单题',
+    suggestion3: '解释动态规划'
   },
   // 提交记录
   submissions: {
@@ -187,13 +250,89 @@ export default {
     language: '语言',
     time: '耗时',
     memory: '内存',
-    noSubmission: '暂无提交记录'
+    noSubmission: '暂无提交记录',
+    problem: '题目',
+    notPassed: '未通过',
+    loadFailed: '加载失败，点击重试'
+  },
+  // 提交详情
+  submissionDetail: {
+    title: '提交详情',
+    info: '提交信息',
+    submitTime: '提交时间',
+    sourceCode: '源代码',
+    copyCode: '复制代码',
+    noCode: '暂无代码',
+    codeCopied: '代码已复制',
+    copyFailed: '复制失败'
+  },
+  // 判题状态
+  judgeStatus: {
+    ce: '编译错误',
+    wa: '答案错误',
+    ac: '通过',
+    tle: '时间超限',
+    mle: '内存超限',
+    re: '运行错误',
+    se: '系统错误',
+    pending: '等待中',
+    judging: '判题中',
+    pa: '部分通过',
+    unknown: '未知'
   },
   // 排行榜
   ranking: {
     title: '排行榜',
     user: '用户',
     solved: '解题数',
-    score: '分数'
+    score: '分数',
+    anonymous: '匿名用户',
+    subCount: '提交 {n}'
+  },
+  // 知识点详情
+  knowledge: {
+    problemCountLabel: '题目数',
+    masteryProgress: '掌握度进度',
+    learningSpace: '学习空间',
+    diagnosis: '入口诊断',
+    lecture: '讲义',
+    practice: '代码练习',
+    mindmap: '思维导图',
+    discussion: '协作讨论',
+    report: '学习报告',
+    relatedProblems: '相关题目',
+    noProblems: '暂无相关题目',
+    diagIntro: '通过 4 道选择题快速评估你对「{topic}」的掌握情况。',
+    generating: 'AI 生成题目中...',
+    generatingShort: 'AI 生成中...',
+    startDiagnosis: '开始诊断',
+    quizProgress: '第 {current} / {total} 题',
+    correct: '回答正确',
+    wrong: '回答错误',
+    correctAnswer: '正确答案',
+    explanation: '解析',
+    next: '下一题',
+    viewReport: '查看诊断报告',
+    restart: '重新诊断',
+    levelGood: '掌握良好',
+    levelFair: '基础尚可',
+    levelWeak: '需要加强',
+    adviceAll: '全部 {total} 道题回答正确！你对本知识点掌握非常扎实，建议直接挑战进阶题目和后续知识点。',
+    adviceGood: '你对本知识点掌握良好（{correct}/{total}），仅第 {wrong} 题需要巩固。建议针对性复习相关讲义内容后再次挑战。',
+    adviceFair: '基础已建立（{correct}/{total}），但第 {wrong} 题答错，建议仔细阅读讲义中对应部分并练习关联题目后再来诊断。',
+    adviceWeak: '掌握度较低（{correct}/{total}），第 {wrong} 题答错。建议先巩固前置知识，认真阅读讲义并完成基础题目后再来诊断。',
+    noLecture: '暂无讲义',
+    generated: '已生成',
+    generateMindmap: 'AI 生成思维导图',
+    mindmapHint: '点击上方按钮生成本知识点的思维导图',
+    aiFormatError: 'AI 返回格式异常，请重试',
+    reportTotalSubmissions: '总提交数',
+    reportAccepted: '通过提交',
+    reportAccuracy: '正确率',
+    reportAcRate: '通过率',
+    reportBeatPercent: '超越用户比例',
+    reportSolved: '已解决题目',
+    reportTotalProblems: '题目总数',
+    reportStudyDays: '学习天数'
   }
 }

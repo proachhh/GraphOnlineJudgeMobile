@@ -1,6 +1,6 @@
 <template>
   <div class="ai-chat">
-    <van-nav-bar title="AI 助手" />
+    <van-nav-bar :title="$t('m.aiChat.title')" />
 
     <div class="messages" ref="messages">
       <div
@@ -31,7 +31,7 @@
       <div class="input-row">
         <van-field
           v-model="inputText"
-          placeholder="请输入问题..."
+          :placeholder="$t('m.aiChat.inputPlaceholder')"
           :border="false"
           clearable
           @keydown.enter.native.prevent="onSend"
@@ -41,7 +41,7 @@
           color="#1e3a8a"
           :loading="loading"
           @click="onSend"
-        >发送</van-button>
+        >{{ $t('m.aiChat.send') }}</van-button>
       </div>
     </div>
   </div>
@@ -58,9 +58,17 @@ export default {
       inputText: '',
       loading: false,
       messages: [
-        { role: 'ai', text: '你好！我是AI编程助手，有什么可以帮你的？', html: '', loading: false }
-      ],
-      suggestions: ['如何学习算法?', '推荐一道简单题', '解释动态规划']
+        { role: 'ai', text: this.$t('m.aiChat.welcome'), html: '', loading: false }
+      ]
+    }
+  },
+  computed: {
+    suggestions () {
+      return [
+        this.$t('m.aiChat.suggestion1'),
+        this.$t('m.aiChat.suggestion2'),
+        this.$t('m.aiChat.suggestion3')
+      ]
     }
   },
   created () {
@@ -104,11 +112,11 @@ export default {
           this.scrollToBottom()
         })
         if (!aiMsg.text) {
-          aiMsg.text = '抱歉，我没有收到有效的回复。'
+          aiMsg.text = this.$t('m.aiChat.noReply')
           aiMsg.html = renderMarkdown(aiMsg.text)
         }
       } catch (e) {
-        aiMsg.text = '请求失败，请稍后重试。'
+        aiMsg.text = this.$t('m.aiChat.requestFailed')
         aiMsg.html = renderMarkdown(aiMsg.text)
       } finally {
         this.loading = false

@@ -4,7 +4,7 @@
       left-arrow
       fixed
       placeholder
-      title="竞赛详情"
+      :title="$t('m.contestDetail.title')"
       @click-left="$router.back()"
     />
 
@@ -24,7 +24,7 @@
         </div>
         <div class="info-row">
           <van-icon name="medal-o" />
-          <span>赛制：{{ contest.rule_type || '—' }}</span>
+          <span>{{ ruleLabel(contest.rule_type) }}</span>
         </div>
         <div class="info-row">
           <van-icon name="user-o" />
@@ -32,17 +32,17 @@
         </div>
         <div class="info-row" v-if="contest.real_time_rank !== undefined">
           <van-icon name="eye-o" />
-          <span>{{ contest.real_time_rank ? '实时排名' : '非实时排名' }}</span>
+          <span>{{ contest.real_time_rank ? $t('m.contestDetail.realTimeRank') : $t('m.contestDetail.nonRealTimeRank') }}</span>
         </div>
       </div>
 
       <section class="section" v-if="contest.description">
-        <div class="section-title">竞赛说明</div>
+        <div class="section-title">{{ $t('m.contestDetail.description') }}</div>
         <div class="markdown-body" v-html="renderContent(contest.description)"></div>
       </section>
 
       <section class="section">
-        <div class="section-title">题目列表</div>
+        <div class="section-title">{{ $t('m.contestDetail.problemList') }}</div>
         <van-cell-group v-if="problems.length" inset>
           <van-cell
             v-for="(p, i) in problems"
@@ -53,11 +53,11 @@
             @click="openProblem(p)"
           />
         </van-cell-group>
-        <van-empty v-else description="暂无题目" />
+        <van-empty v-else :description="$t('m.contestDetail.noProblems')" />
       </section>
     </template>
 
-    <van-empty v-else description="竞赛加载失败" />
+    <van-empty v-else :description="$t('m.contestDetail.loadFailed')" />
 
     <div class="bottom-bar">
       <van-button
@@ -68,7 +68,7 @@
         icon="chart-trending-o"
         @click="openRanking"
       >
-        查看排名
+        {{ $t('m.contestDetail.viewRanking') }}
       </van-button>
     </div>
 
@@ -85,29 +85,29 @@
         <div class="pp-id">#{{ currentProblem._id }}</div>
 
         <div class="pp-section" v-if="currentProblem.description">
-          <div class="pp-section-title">题目描述</div>
+          <div class="pp-section-title">{{ $t('m.problemDetail.description') }}</div>
           <div class="markdown-body" v-html="renderContent(currentProblem.description)"></div>
         </div>
         <div class="pp-section" v-if="currentProblem.input_description">
-          <div class="pp-section-title">输入说明</div>
+          <div class="pp-section-title">{{ $t('m.problemDetail.input') }}</div>
           <div class="markdown-body" v-html="renderContent(currentProblem.input_description)"></div>
         </div>
         <div class="pp-section" v-if="currentProblem.output_description">
-          <div class="pp-section-title">输出说明</div>
+          <div class="pp-section-title">{{ $t('m.problemDetail.output') }}</div>
           <div class="markdown-body" v-html="renderContent(currentProblem.output_description)"></div>
         </div>
         <div class="pp-section" v-if="currentProblem.samples && currentProblem.samples.length">
-          <div class="pp-section-title">样例</div>
+          <div class="pp-section-title">{{ $t('m.problemDetail.samples') }}</div>
           <div v-for="(s, i) in currentProblem.samples" :key="i">
-            <div class="pp-label">样例输入</div>
+            <div class="pp-label">{{ $t('m.problemDetail.sampleInput') }}</div>
             <pre class="pp-pre">{{ s.input }}</pre>
-            <div class="pp-label">样例输出</div>
+            <div class="pp-label">{{ $t('m.problemDetail.sampleOutput') }}</div>
             <pre class="pp-pre">{{ s.output }}</pre>
           </div>
         </div>
 
         <div class="pp-actions">
-          <van-button type="primary" color="#1e3a8a" block round @click="goSubmit">提交代码</van-button>
+          <van-button type="primary" color="#1e3a8a" block round @click="goSubmit">{{ $t('m.problemDetail.submit') }}</van-button>
         </div>
       </div>
     </van-popup>
@@ -121,9 +121,9 @@
       :style="{ maxHeight: '85%' }"
     >
       <div class="submit-popup">
-        <div class="popup-title">提交代码</div>
+        <div class="popup-title">{{ $t('m.problemDetail.submit') }}</div>
         <van-field
-          label="语言"
+          :label="$t('m.problemDetail.language')"
           readonly
           is-link
           input-align="right"
@@ -133,7 +133,7 @@
         <van-field
           v-model="code"
           type="textarea"
-          placeholder="请输入代码"
+          :placeholder="$t('m.problemDetail.codePlaceholder')"
           :autosize="{ maxHeight: 220, minHeight: 140 }"
           class="code-field"
         />
@@ -146,7 +146,7 @@
             :loading="submitting"
             @click="submitCode"
           >
-            提交
+            {{ $t('m.common.submit') }}
           </van-button>
         </div>
       </div>
@@ -171,14 +171,14 @@
       :style="{ maxHeight: '80%' }"
     >
       <div class="ranking-popup">
-        <div class="popup-title">竞赛排名</div>
+        <div class="popup-title">{{ $t('m.contestDetail.ranking') }}</div>
         <div v-if="rankingLoading" class="rank-loading">
-          <van-loading size="24px">加载中...</van-loading>
+          <van-loading size="24px">{{ $t('m.common.loading') }}</van-loading>
         </div>
         <div v-else-if="ranking.length">
           <div class="rank-header">
-            <span class="rank-col">名次</span>
-            <span class="user-col">用户</span>
+            <span class="rank-col">{{ $t('m.contestDetail.rankCol') }}</span>
+            <span class="user-col">{{ $t('m.ranking.user') }}</span>
             <span class="score-col">{{ rankScoreLabel }}</span>
           </div>
           <div
@@ -191,7 +191,7 @@
             <span class="score-col">{{ rankScore(r) }}</span>
           </div>
         </div>
-        <van-empty v-else description="暂无排名数据" />
+        <van-empty v-else :description="$t('m.contestDetail.noRanking')" />
       </div>
     </van-popup>
   </div>
@@ -229,13 +229,13 @@ export default {
         : []
     },
     languageLabel () {
-      return this.language || (this.languages[0] || '请选择')
+      return this.language || (this.languages[0] || this.$t('m.problemDetail.selectLanguage'))
     },
     isACM () {
       return this.contest && this.contest.rule_type === 'ACM'
     },
     rankScoreLabel () {
-      return this.isACM ? 'AC数' : '总分'
+      return this.isACM ? this.$t('m.contestDetail.acCount') : this.$t('m.contestDetail.totalScore')
     }
   },
   created () {
@@ -276,11 +276,11 @@ export default {
     },
     async submitCode () {
       if (!this.code.trim()) {
-        Toast.fail('请输入代码')
+        Toast.fail(this.$t('m.problemDetail.emptyCode'))
         return
       }
       if (!this.language) {
-        Toast.fail('请选择语言')
+        Toast.fail(this.$t('m.problemDetail.selectLangFirst'))
         return
       }
       this.submitting = true
@@ -292,7 +292,7 @@ export default {
           contest_id: this.contest.id
         })
         const sid = res && res.data && res.data.data && res.data.data.submission_id
-        Toast.success('提交成功')
+        Toast.success(this.$t('m.problemDetail.submitSuccess'))
         this.showSubmit = false
         if (sid !== undefined && sid !== null) {
           this.$router.push('/submission/' + sid)
@@ -319,11 +319,11 @@ export default {
       }
     },
     rankUserName (r) {
-      return (r.user && (r.user.username || r.user.nickname)) || '匿名用户'
+      return (r.user && (r.user.username || r.user.nickname)) || this.$t('m.ranking.anonymous')
     },
     rankScore (r) {
       if (this.isACM) return (r.accepted_number || 0) + ' AC'
-      return (r.total_score || 0) + ' 分'
+      return (r.total_score || 0) + ' ' + this.$t('m.contestDetail.points')
     },
     renderContent (text) {
       if (!text) return ''
@@ -339,13 +339,25 @@ export default {
     },
     statusLabel (s) {
       // 与后端枚举一致：0=未开始(即将开始) 1=进行中 -1=已结束
-      return { '0': '即将开始', '1': '进行中', '-1': '已结束' }[String(s)] || '未知'
+      const map = {
+        '0': this.$t('m.contests.upcoming'),
+        '1': this.$t('m.contests.ongoing'),
+        '-1': this.$t('m.contests.ended')
+      }
+      return map[String(s)] || this.$t('m.contests.unknown')
     },
     statusType (s) {
       return { '0': 'warning', '1': 'success', '-1': 'default' }[String(s)] || 'default'
     },
+    ruleLabel (r) {
+      if (r === 'ACM') return this.$t('m.contests.ruleACM')
+      if (r === 'OI') return this.$t('m.contests.ruleOI')
+      return r || '—'
+    },
     contestTypeLabel (t) {
-      return { Public: '公开竞赛', 'Password Protected': '密码保护竞赛' }[t] || t || '—'
+      if (t === 'Public') return this.$t('m.contestDetail.public')
+      if (t === 'Password Protected') return this.$t('m.contestDetail.passwordProtected')
+      return t || '—'
     }
   }
 }

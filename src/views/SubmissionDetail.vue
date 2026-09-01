@@ -1,9 +1,9 @@
 <template>
   <div class="submission-detail-page">
-    <van-nav-bar title="提交详情" left-arrow @click-left="onClickLeft" fixed placeholder />
+    <van-nav-bar :title="$t('m.submissionDetail.title')" left-arrow @click-left="onClickLeft" fixed placeholder />
 
     <div v-if="loading" class="loading-wrap">
-      <van-loading size="36px" color="#1e3a8a">加载中...</van-loading>
+      <van-loading size="36px" color="#1e3a8a">{{ $t('m.common.loading') }}</van-loading>
     </div>
 
     <div v-else-if="submission" class="detail-content">
@@ -14,18 +14,18 @@
       </div>
 
       <!-- Info table -->
-      <van-cell-group title="提交信息" class="info-group">
-        <van-cell title="题目" :value="problemLabel" is-link @click="goProblem" />
-        <van-cell title="语言" :value="submission.language || '-'" />
-        <van-cell title="时间" :value="statTime" />
-        <van-cell title="内存" :value="statMemory" />
-        <van-cell title="提交时间" :value="formatTime(submission.create_time)" />
+      <van-cell-group :title="$t('m.submissionDetail.info')" class="info-group">
+        <van-cell :title="$t('m.submissions.problem')" :value="problemLabel" is-link @click="goProblem" />
+        <van-cell :title="$t('m.problemDetail.language')" :value="submission.language || '-'" />
+        <van-cell :title="$t('m.submissions.time')" :value="statTime" />
+        <van-cell :title="$t('m.submissions.memory')" :value="statMemory" />
+        <van-cell :title="$t('m.submissionDetail.submitTime')" :value="formatTime(submission.create_time)" />
       </van-cell-group>
 
       <!-- Code section -->
       <div class="code-section">
         <div class="code-header">
-          <span class="code-header__title">源代码</span>
+          <span class="code-header__title">{{ $t('m.submissionDetail.sourceCode') }}</span>
           <van-button
             size="mini"
             icon="description"
@@ -33,7 +33,7 @@
             plain
             @click="copyCode"
           >
-            复制代码
+            {{ $t('m.submissionDetail.copyCode') }}
           </van-button>
         </div>
         <div class="code-scroll">
@@ -48,18 +48,19 @@
 import api from '@/api'
 import { Toast } from 'vant'
 
+// 判题状态：key 对应 i18n judgeStatus 分组，short/cls 用于图标与样式
 const JUDGE_STATUS = {
-  '-2': { name: '编译错误', short: 'CE', cls: 'status-ce' },
-  '-1': { name: '答案错误', short: 'WA', cls: 'status-wa' },
-  '0': { name: '通过', short: 'AC', cls: 'status-ac' },
-  '1': { name: '时间超限', short: 'TLE', cls: 'status-wa' },
-  '2': { name: '时间超限', short: 'TLE', cls: 'status-wa' },
-  '3': { name: '内存超限', short: 'MLE', cls: 'status-wa' },
-  '4': { name: '运行错误', short: 'RE', cls: 'status-wa' },
-  '5': { name: '系统错误', short: 'SE', cls: 'status-wa' },
-  '6': { name: '等待中', short: '…', cls: 'status-pending' },
-  '7': { name: '判题中', short: '…', cls: 'status-pending' },
-  '8': { name: '部分通过', short: 'PA', cls: 'status-pa' }
+  '-2': { key: 'ce', short: 'CE', cls: 'status-ce' },
+  '-1': { key: 'wa', short: 'WA', cls: 'status-wa' },
+  '0': { key: 'ac', short: 'AC', cls: 'status-ac' },
+  '1': { key: 'tle', short: 'TLE', cls: 'status-wa' },
+  '2': { key: 'tle', short: 'TLE', cls: 'status-wa' },
+  '3': { key: 'mle', short: 'MLE', cls: 'status-wa' },
+  '4': { key: 're', short: 'RE', cls: 'status-wa' },
+  '5': { key: 'se', short: 'SE', cls: 'status-wa' },
+  '6': { key: 'pending', short: '…', cls: 'status-pending' },
+  '7': { key: 'judging', short: '…', cls: 'status-pending' },
+  '8': { key: 'pa', short: 'PA', cls: 'status-pa' }
 }
 
 export default {
@@ -106,12 +107,12 @@ export default {
     copyCode () {
       const text = (this.submission && this.submission.code) || ''
       if (!text) {
-        Toast.fail('暂无代码')
+        Toast.fail(this.$t('m.submissionDetail.noCode'))
         return
       }
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).then(() => {
-          Toast.success('代码已复制')
+          Toast.success(this.$t('m.submissionDetail.codeCopied'))
         }).catch(() => {
           this.fallbackCopy(text)
         })
@@ -129,9 +130,9 @@ export default {
       textarea.select()
       try {
         document.execCommand('copy')
-        Toast.success('代码已复制')
+        Toast.success(this.$t('m.submissionDetail.codeCopied'))
       } catch (e) {
-        Toast.fail('复制失败')
+        Toast.fail(this.$t('m.submissionDetail.copyFailed'))
       }
       document.body.removeChild(textarea)
     },
@@ -152,7 +153,7 @@ export default {
     },
     getStatusName (result) {
       const s = JUDGE_STATUS[String(result)]
-      return s ? s.name : '未知'
+      return s ? this.$t('m.judgeStatus.' + s.key) : this.$t('m.judgeStatus.unknown')
     },
     getStatusShort (result) {
       const s = JUDGE_STATUS[String(result)]

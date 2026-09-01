@@ -14,16 +14,16 @@
       <div class="info-stats">
         <div class="info-stat">
           <div class="info-stat-value">{{ knowledge.problemCount != null ? knowledge.problemCount : (knowledge.problem_count || 0) }}</div>
-          <div class="info-stat-label">题目数</div>
+          <div class="info-stat-label">{{ $t('m.knowledge.problemCountLabel') }}</div>
         </div>
         <div class="info-divider"></div>
         <div class="info-stat">
           <div class="info-stat-value">{{ masteryValue }}%</div>
-          <div class="info-stat-label">掌握度</div>
+          <div class="info-stat-label">{{ $t('m.home.mastery') }}</div>
         </div>
       </div>
       <div class="info-progress">
-        <span class="progress-label">掌握度进度</span>
+        <span class="progress-label">{{ $t('m.knowledge.masteryProgress') }}</span>
         <van-progress
           :percentage="masteryValue"
           color="#1e3a8a"
@@ -36,22 +36,22 @@
 
     <!-- Learning space grid -->
     <div class="section">
-      <div class="section-title">学习空间</div>
+      <div class="section-title">{{ $t('m.knowledge.learningSpace') }}</div>
       <div class="grid-card card-shadow">
         <van-grid :column-num="2" :border="false">
-          <van-grid-item icon="aim" text="入口诊断" @click="goDiagnosis" />
-          <van-grid-item icon="description" text="讲义" @click="onLecture" />
-          <van-grid-item icon="edit" text="代码练习" @click="onPractice" />
-          <van-grid-item icon="cluster" text="思维导图" @click="onMindMap" />
-          <van-grid-item icon="chat-o" text="协作讨论" @click="goForum" />
-          <van-grid-item icon="chart-trending-o" text="学习报告" @click="onReport" />
+          <van-grid-item icon="aim" :text="$t('m.knowledge.diagnosis')" @click="goDiagnosis" />
+          <van-grid-item icon="description" :text="$t('m.knowledge.lecture')" @click="onLecture" />
+          <van-grid-item icon="edit" :text="$t('m.knowledge.practice')" @click="onPractice" />
+          <van-grid-item icon="cluster" :text="$t('m.knowledge.mindmap')" @click="onMindMap" />
+          <van-grid-item icon="chat-o" :text="$t('m.knowledge.discussion')" @click="goForum" />
+          <van-grid-item icon="chart-trending-o" :text="$t('m.knowledge.report')" @click="onReport" />
         </van-grid>
       </div>
     </div>
 
     <!-- Related problems -->
     <div class="section" v-if="showProblems">
-      <div class="section-title">相关题目</div>
+      <div class="section-title">{{ $t('m.knowledge.relatedProblems') }}</div>
       <van-skeleton :row="4" :loading="problemsLoading" class="block-skeleton">
         <div v-if="problems.length" class="problem-list">
           <div
@@ -67,7 +67,7 @@
             <div class="problem-title">{{ p.title }}</div>
           </div>
         </div>
-        <van-empty v-else description="暂无相关题目" />
+        <van-empty v-else :description="$t('m.knowledge.noProblems')" />
       </van-skeleton>
     </div>
 
@@ -80,25 +80,25 @@
       :style="{ height: '85%' }"
     >
       <div class="diag-popup">
-        <div class="popup-title">入口诊断</div>
+        <div class="popup-title">{{ $t('m.knowledge.diagnosis') }}</div>
 
         <!-- 待开始 -->
         <div v-if="diagStage === 'idle'" class="diag-intro">
-          <p>通过 4 道选择题快速评估你对「{{ topicName }}」的掌握情况。</p>
+          <p>{{ $t('m.knowledge.diagIntro', { topic: topicName }) }}</p>
           <van-button
             type="primary"
             color="#1e3a8a"
             round
             block
             :loading="diagLoading"
-            loading-text="AI 生成题目中..."
+            :loading-text="$t('m.knowledge.generating')"
             @click="startDiagnosis"
-          >开始诊断</van-button>
+          >{{ $t('m.knowledge.startDiagnosis') }}</van-button>
         </div>
 
         <!-- 答题 -->
         <div v-else-if="diagStage === 'quiz' && currentQuiz" :key="'quiz-' + diagIndex" class="diag-quiz">
-          <div class="quiz-counter">第 {{ diagIndex + 1 }} / {{ diagQuestions.length }} 题</div>
+          <div class="quiz-counter">{{ $t('m.knowledge.quizProgress', { current: diagIndex + 1, total: diagQuestions.length }) }}</div>
           <div class="quiz-question">{{ currentQuiz.question }}</div>
           <van-radio-group v-model="diagSelection" @change="onQuizSelect">
             <van-radio
@@ -112,14 +112,14 @@
 
         <!-- 单题结果 -->
         <div v-else-if="diagStage === 'answered' && currentQuiz" :key="'result-' + diagIndex" class="diag-quiz">
-          <div class="quiz-counter">第 {{ diagIndex + 1 }} / {{ diagQuestions.length }} 题</div>
+          <div class="quiz-counter">{{ $t('m.knowledge.quizProgress', { current: diagIndex + 1, total: diagQuestions.length }) }}</div>
           <div class="quiz-question">{{ currentQuiz.question }}</div>
           <div class="quiz-feedback" :class="quizIsCorrect ? 'correct' : 'wrong'">
-            {{ quizIsCorrect ? '回答正确' : '回答错误' }}
-            <span v-if="!quizIsCorrect">正确答案：{{ String.fromCharCode(65 + currentQuiz.answer) }}</span>
+            {{ quizIsCorrect ? $t('m.knowledge.correct') : $t('m.knowledge.wrong') }}
+            <span v-if="!quizIsCorrect">{{ $t('m.knowledge.correctAnswer') }}：{{ String.fromCharCode(65 + currentQuiz.answer) }}</span>
           </div>
           <div class="quiz-explanation" v-if="currentQuiz.explanation">
-            <span class="exp-label">解析</span>
+            <span class="exp-label">{{ $t('m.knowledge.explanation') }}</span>
             <div class="exp-text markdown-body" v-html="renderMarkdown(currentQuiz.explanation)"></div>
           </div>
           <van-button
@@ -131,7 +131,7 @@
             size="small"
             class="quiz-next"
             @click="nextQuiz"
-          >下一题</van-button>
+          >{{ $t('m.knowledge.next') }}</van-button>
           <van-button
             v-else
             type="primary"
@@ -141,7 +141,7 @@
             size="small"
             class="quiz-next"
             @click="finishDiagnosis"
-          >查看诊断报告</van-button>
+          >{{ $t('m.knowledge.viewReport') }}</van-button>
         </div>
 
         <!-- 诊断报告 -->
@@ -158,7 +158,7 @@
             block
             size="small"
             @click="restartDiagnosis"
-          >重新诊断</van-button>
+          >{{ $t('m.knowledge.restart') }}</van-button>
         </div>
       </div>
     </van-popup>
@@ -172,12 +172,12 @@
       :style="{ height: '85%' }"
     >
       <div class="lecture-popup">
-        <div class="popup-title">讲义</div>
+        <div class="popup-title">{{ $t('m.knowledge.lecture') }}</div>
         <div v-if="lectureLoading" class="block-loading">
-          <van-loading size="24px">加载中...</van-loading>
+          <van-loading size="24px">{{ $t('m.common.loading') }}</van-loading>
         </div>
         <div v-else-if="lectureHtml" class="lecture-content markdown-body" v-html="lectureHtml"></div>
-        <van-empty v-else description="暂无讲义" />
+        <van-empty v-else :description="$t('m.knowledge.noLecture')" />
       </div>
     </van-popup>
 
@@ -190,7 +190,7 @@
       :style="{ height: '85%' }"
     >
       <div class="mindmap-popup">
-        <div class="popup-title">思维导图</div>
+        <div class="popup-title">{{ $t('m.knowledge.mindmap') }}</div>
         <van-button
           type="primary"
           color="#1e3a8a"
@@ -198,10 +198,10 @@
           block
           size="small"
           :loading="mindmapLoading"
-          loading-text="AI 生成中..."
+          :loading-text="$t('m.knowledge.generatingShort')"
           :disabled="mindmapLoaded"
           @click="genMindmap"
-        >{{ mindmapLoaded ? '已生成' : 'AI 生成思维导图' }}</van-button>
+        >{{ mindmapLoaded ? $t('m.knowledge.generated') : $t('m.knowledge.generateMindmap') }}</van-button>
         <div v-if="mindmapNodes.length" class="mindmap-tree">
           <div
             v-for="(node, i) in mindmapNodes"
@@ -214,7 +214,7 @@
             <span class="node-label">{{ node.name }}</span>
           </div>
         </div>
-        <van-empty v-else-if="!mindmapLoading" description="点击上方按钮生成本知识点的思维导图" />
+        <van-empty v-else-if="!mindmapLoading" :description="$t('m.knowledge.mindmapHint')" />
       </div>
     </van-popup>
 
@@ -227,9 +227,9 @@
       :style="{ maxHeight: '80%' }"
     >
       <div class="report-popup">
-        <div class="popup-title">学习报告</div>
+        <div class="popup-title">{{ $t('m.knowledge.report') }}</div>
         <div v-if="reportLoading" class="block-loading">
-          <van-loading size="24px">加载中...</van-loading>
+          <van-loading size="24px">{{ $t('m.common.loading') }}</van-loading>
         </div>
         <template v-else-if="reportRows.length">
           <div class="report-card card-shadow" v-for="(row, i) in reportRows" :key="i">
@@ -239,7 +239,7 @@
             </div>
           </div>
         </template>
-        <van-empty v-else description="暂无学习数据" />
+        <van-empty v-else :description="$t('m.user.noLearningData')" />
       </div>
     </van-popup>
   </div>
@@ -300,26 +300,27 @@ export default {
     diagMasteryLevel () {
       if (!this.diagQuestions.length) return ''
       const r = this.diagCorrectCount / this.diagQuestions.length
-      if (r >= 0.75) return '掌握良好'
-      if (r >= 0.5) return '基础尚可'
-      return '需要加强'
+      if (r >= 0.75) return this.$t('m.knowledge.levelGood')
+      if (r >= 0.5) return this.$t('m.knowledge.levelFair')
+      return this.$t('m.knowledge.levelWeak')
     },
     diagAdvice () {
       const total = this.diagQuestions.length
       if (!total) return ''
       const wrong = this.diagQuestions.map((q, i) => ({ idx: i + 1, q })).filter(x => !x.q.userCorrect)
       const wrongNums = wrong.map(x => x.idx).join('、')
+      const params = { total, wrong: wrongNums, correct: this.diagCorrectCount }
       if (wrong.length === 0) {
-        return `全部 ${total} 道题回答正确！你对本知识点掌握非常扎实，建议直接挑战进阶题目和后续知识点。`
+        return this.$t('m.knowledge.adviceAll', params)
       }
       const r = this.diagCorrectCount / total
       if (r >= 0.75) {
-        return `你对本知识点掌握良好（${this.diagCorrectCount}/${total}），仅第 ${wrongNums} 题需要巩固。建议针对性复习相关讲义内容后再次挑战。`
+        return this.$t('m.knowledge.adviceGood', params)
       }
       if (r >= 0.5) {
-        return `基础已建立（${this.diagCorrectCount}/${total}），但第 ${wrongNums} 题答错，建议仔细阅读讲义中对应部分并练习关联题目后再来诊断。`
+        return this.$t('m.knowledge.adviceFair', params)
       }
-      return `掌握度较低（${this.diagCorrectCount}/${total}），第 ${wrongNums} 题答错。建议先巩固前置知识，认真阅读讲义并完成基础题目后再来诊断。`
+      return this.$t('m.knowledge.adviceWeak', params)
     },
     mindmapNodes () {
       if (!this.mindmapTree) return []
@@ -347,7 +348,12 @@ export default {
   methods: {
     renderMarkdown,
     diffLabel (d) {
-      return { Low: '简单', Mid: '中等', High: '困难' }[d] || '未分类'
+      const map = {
+        Low: this.$t('m.problems.easy'),
+        Mid: this.$t('m.problems.medium'),
+        High: this.$t('m.problems.hard')
+      }
+      return map[d] || this.$t('m.problems.unclassified')
     },
     diffTagType (d) {
       return { Low: 'success', Mid: 'warning', High: 'danger' }[d] || 'default'
@@ -376,7 +382,7 @@ export default {
         this.diagQuestions = questions
         this.diagStage = 'quiz'
       } catch (e) {
-        Toast.fail('AI 返回格式异常，请重试')
+        Toast.fail(this.$t('m.knowledge.aiFormatError'))
       } finally {
         this.diagLoading = false
       }
@@ -466,14 +472,14 @@ export default {
         this.mindmapTree = JSON.parse(match ? match[0] : jsonStr)
         this.mindmapLoaded = true
       } catch (e) {
-        Toast.fail('AI 返回格式异常，请重试')
+        Toast.fail(this.$t('m.knowledge.aiFormatError'))
       } finally {
         this.mindmapLoading = false
       }
     },
     flattenTree (node, depth = 0, result = []) {
       if (!node) return result
-      result.push({ name: String(node.name || node.title || '未知'), depth })
+      result.push({ name: String(node.name || node.title || this.$t('m.common.unknown')), depth })
       if (Array.isArray(node.children)) {
         node.children.forEach(child => this.flattenTree(child, depth + 1, result))
       }
@@ -498,17 +504,17 @@ export default {
     },
     reportLabel (k) {
       const map = {
-        total_submissions: '总提交数',
-        total_ac: '通过提交',
-        accepted_submissions: '通过提交',
-        accuracy: '正确率',
-        acceptance_rate: '通过率',
-        beat_percent: '超越用户比例',
-        solved_problems: '已解决题目',
-        total_problems: '题目总数',
-        study_days: '学习天数',
-        mastery: '掌握度',
-        ranking: '排名'
+        total_submissions: this.$t('m.knowledge.reportTotalSubmissions'),
+        total_ac: this.$t('m.knowledge.reportAccepted'),
+        accepted_submissions: this.$t('m.knowledge.reportAccepted'),
+        accuracy: this.$t('m.knowledge.reportAccuracy'),
+        acceptance_rate: this.$t('m.knowledge.reportAcRate'),
+        beat_percent: this.$t('m.knowledge.reportBeatPercent'),
+        solved_problems: this.$t('m.knowledge.reportSolved'),
+        total_problems: this.$t('m.knowledge.reportTotalProblems'),
+        study_days: this.$t('m.knowledge.reportStudyDays'),
+        mastery: this.$t('m.home.mastery'),
+        ranking: this.$t('m.user.rank')
       }
       return map[k] || k
     },

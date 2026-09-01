@@ -1,18 +1,18 @@
 <template>
   <div class="submissions-page">
-    <van-nav-bar title="提交记录" left-arrow @click-left="onClickLeft" fixed placeholder />
+    <van-nav-bar :title="$t('m.submissions.title')" left-arrow @click-left="onClickLeft" fixed placeholder />
     <van-tabs v-model="activeTab" @change="onTabChange" sticky offset-top="46px" color="#1e3a8a" title-active-color="#1e3a8a">
-      <van-tab title="全部" />
-      <van-tab title="通过" />
-      <van-tab title="未通过" />
+      <van-tab :title="$t('m.common.all')" />
+      <van-tab :title="$t('m.judgeStatus.ac')" />
+      <van-tab :title="$t('m.submissions.notPassed')" />
     </van-tabs>
 
     <van-list
       v-model="loading"
       :finished="finished"
       :error="error"
-      :finished-text="list.length > 0 ? '没有更多了' : ''"
-      error-text="加载失败，点击重试"
+      :finished-text="list.length > 0 ? $t('m.common.noMore') : ''"
+      :error-text="$t('m.submissions.loadFailed')"
       @load="onLoad"
     >
       <van-cell
@@ -30,7 +30,7 @@
         </template>
         <template #title>
           <div class="cell-title-row">
-            <span class="cell-title">题目 #{{ item.problem }}</span>
+            <span class="cell-title">{{ $t('m.submissions.problem') }} #{{ item.problem }}</span>
             <van-tag :type="getStatusTagType(item.result)" size="medium">
               {{ getStatusName(item.result) }}
             </van-tag>
@@ -55,25 +55,26 @@
       </van-cell>
     </van-list>
 
-    <van-empty v-if="finished && list.length === 0 && !loading" description="暂无提交记录" />
+    <van-empty v-if="finished && list.length === 0 && !loading" :description="$t('m.submissions.noSubmission')" />
   </div>
 </template>
 
 <script>
 import api from '@/api'
 
+// 判题状态：key 对应 i18n judgeStatus 分组，short/type/cls 用于图标与样式
 const JUDGE_STATUS = {
-  '-2': { name: '编译错误', short: 'CE', type: 'warning', cls: 'status-ce' },
-  '-1': { name: '答案错误', short: 'WA', type: 'danger', cls: 'status-wa' },
-  '0': { name: '通过', short: 'AC', type: 'success', cls: 'status-ac' },
-  '1': { name: '时间超限', short: 'TLE', type: 'danger', cls: 'status-wa' },
-  '2': { name: '时间超限', short: 'TLE', type: 'danger', cls: 'status-wa' },
-  '3': { name: '内存超限', short: 'MLE', type: 'danger', cls: 'status-wa' },
-  '4': { name: '运行错误', short: 'RE', type: 'danger', cls: 'status-wa' },
-  '5': { name: '系统错误', short: 'SE', type: 'danger', cls: 'status-wa' },
-  '6': { name: '等待中', short: '…', type: 'warning', cls: 'status-pending' },
-  '7': { name: '判题中', short: '…', type: 'primary', cls: 'status-pending' },
-  '8': { name: '部分通过', short: 'PA', type: 'primary', cls: 'status-pa' }
+  '-2': { key: 'ce', short: 'CE', type: 'warning', cls: 'status-ce' },
+  '-1': { key: 'wa', short: 'WA', type: 'danger', cls: 'status-wa' },
+  '0': { key: 'ac', short: 'AC', type: 'success', cls: 'status-ac' },
+  '1': { key: 'tle', short: 'TLE', type: 'danger', cls: 'status-wa' },
+  '2': { key: 'tle', short: 'TLE', type: 'danger', cls: 'status-wa' },
+  '3': { key: 'mle', short: 'MLE', type: 'danger', cls: 'status-wa' },
+  '4': { key: 're', short: 'RE', type: 'danger', cls: 'status-wa' },
+  '5': { key: 'se', short: 'SE', type: 'danger', cls: 'status-wa' },
+  '6': { key: 'pending', short: '…', type: 'warning', cls: 'status-pending' },
+  '7': { key: 'judging', short: '…', type: 'primary', cls: 'status-pending' },
+  '8': { key: 'pa', short: 'PA', type: 'primary', cls: 'status-pa' }
 }
 
 export default {
@@ -137,7 +138,7 @@ export default {
     },
     getStatusName (result) {
       const s = JUDGE_STATUS[String(result)]
-      return s ? s.name : '未知'
+      return s ? this.$t('m.judgeStatus.' + s.key) : this.$t('m.judgeStatus.unknown')
     },
     getStatusShort (result) {
       const s = JUDGE_STATUS[String(result)]

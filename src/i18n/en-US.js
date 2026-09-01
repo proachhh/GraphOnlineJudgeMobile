@@ -21,7 +21,10 @@ export default {
     settings: 'Settings',
     language: 'Language',
     networkError: 'Network error, please try again later',
-    refreshSuccess: 'Refreshed'
+    refreshSuccess: 'Refreshed',
+    loginRequired: 'Please log in first',
+    today: 'Today',
+    unknown: 'Unknown'
   },
   // Tab bar
   tabBar: {
@@ -83,7 +86,19 @@ export default {
     memoryLimit: 'Memory Limit',
     tags: 'Tags',
     submitted: 'Submitted',
-    acRate: 'AC Rate'
+    acRate: 'AC Rate',
+    id: 'ID',
+    difficulty: 'Difficulty',
+    sampleInput: 'Sample Input',
+    sampleOutput: 'Sample Output',
+    loadFailed: 'Failed to load problem',
+    navTitle: 'Problem Detail',
+    language: 'Language',
+    selectLanguage: 'Select',
+    codePlaceholder: 'Enter your code',
+    submitSuccess: 'Submitted successfully',
+    emptyCode: 'Please enter your code',
+    selectLangFirst: 'Please select a language'
   },
   // Login
   login: {
@@ -157,12 +172,33 @@ export default {
     title: 'Community',
     newPost: 'New Post',
     postTitle: 'Title (required)',
-    postContent: 'Share your thoughts...',
+    postContent: 'Share your thoughts... (Markdown & LaTeX supported)',
     publish: 'Publish',
     like: 'Like',
     comment: 'Comment',
     bookmark: 'Bookmark',
-    reply: 'Reply'
+    reply: 'Reply',
+    anonymous: 'Anonymous',
+    pinned: 'Pinned',
+    emptyPosts: 'No posts yet, be the first!',
+    category: 'Category',
+    selectCategory: 'Select a category',
+    publishSuccess: 'Posted successfully',
+    titleRequired: 'Please enter a title',
+    contentRequired: 'Please enter content',
+    categoryRequired: 'Please select a category',
+    richContentHint: '(Rich media content, tap to view)'
+  },
+  // Forum detail
+  forumDetail: {
+    title: 'Post Detail',
+    commentsLoading: 'Loading comments...',
+    noComments: 'No replies yet, be the first!',
+    postNotFound: 'Post not found',
+    replyTo: 'Reply to',
+    replyPlaceholder: 'Say something...',
+    replyRequired: 'Please enter your reply',
+    replySuccess: 'Reply posted'
   },
   // Contests
   contests: {
@@ -170,7 +206,29 @@ export default {
     ongoing: 'Ongoing',
     upcoming: 'Upcoming',
     ended: 'Ended',
-    noContest: 'No contests'
+    noContest: 'No contests',
+    unknown: 'Unknown',
+    ruleACM: 'ACM rule',
+    ruleOI: 'OI rule'
+  },
+  // Contest detail
+  contestDetail: {
+    title: 'Contest Detail',
+    realTimeRank: 'Real-time ranking',
+    nonRealTimeRank: 'Non-real-time ranking',
+    description: 'Description',
+    problemList: 'Problems',
+    noProblems: 'No problems',
+    loadFailed: 'Failed to load contest',
+    viewRanking: 'View Ranking',
+    ranking: 'Contest Ranking',
+    rankCol: 'Rank',
+    noRanking: 'No ranking data',
+    acCount: 'AC',
+    totalScore: 'Score',
+    points: 'pts',
+    public: 'Public Contest',
+    passwordProtected: 'Password Protected'
   },
   // AI chat
   aiChat: {
@@ -178,7 +236,12 @@ export default {
     inputPlaceholder: 'Type your question...',
     send: 'Send',
     thinking: 'Thinking...',
-    welcome: 'Hello! I am your AI programming assistant. How can I help?'
+    welcome: 'Hello! I am your AI programming assistant. How can I help?',
+    noReply: 'Sorry, I did not receive a valid reply.',
+    requestFailed: 'Request failed, please try again later.',
+    suggestion1: 'How to learn algorithms?',
+    suggestion2: 'Recommend an easy problem',
+    suggestion3: 'Explain dynamic programming'
   },
   // Submissions
   submissions: {
@@ -187,13 +250,89 @@ export default {
     language: 'Language',
     time: 'Time',
     memory: 'Memory',
-    noSubmission: 'No submissions'
+    noSubmission: 'No submissions',
+    problem: 'Problem',
+    notPassed: 'Failed',
+    loadFailed: 'Load failed, tap to retry'
+  },
+  // Submission detail
+  submissionDetail: {
+    title: 'Submission Detail',
+    info: 'Submission Info',
+    submitTime: 'Submitted At',
+    sourceCode: 'Source Code',
+    copyCode: 'Copy Code',
+    noCode: 'No code available',
+    codeCopied: 'Code copied',
+    copyFailed: 'Copy failed'
+  },
+  // Judge status
+  judgeStatus: {
+    ce: 'Compile Error',
+    wa: 'Wrong Answer',
+    ac: 'Accepted',
+    tle: 'Time Limit Exceeded',
+    mle: 'Memory Limit Exceeded',
+    re: 'Runtime Error',
+    se: 'System Error',
+    pending: 'Pending',
+    judging: 'Judging',
+    pa: 'Partial Accepted',
+    unknown: 'Unknown'
   },
   // Ranking
   ranking: {
     title: 'Ranking',
     user: 'User',
     solved: 'Solved',
-    score: 'Score'
+    score: 'Score',
+    anonymous: 'Anonymous',
+    subCount: '{n} subs'
+  },
+  // Knowledge detail
+  knowledge: {
+    problemCountLabel: 'Problems',
+    masteryProgress: 'Mastery Progress',
+    learningSpace: 'Learning Space',
+    diagnosis: 'Diagnostic',
+    lecture: 'Lecture Notes',
+    practice: 'Code Practice',
+    mindmap: 'Mind Map',
+    discussion: 'Discussion',
+    report: 'Learning Report',
+    relatedProblems: 'Related Problems',
+    noProblems: 'No related problems',
+    diagIntro: 'Answer 4 quick questions to assess your mastery of "{topic}".',
+    generating: 'Generating questions...',
+    generatingShort: 'Generating...',
+    startDiagnosis: 'Start',
+    quizProgress: 'Question {current} / {total}',
+    correct: 'Correct',
+    wrong: 'Wrong',
+    correctAnswer: 'Correct answer',
+    explanation: 'Explanation',
+    next: 'Next',
+    viewReport: 'View Report',
+    restart: 'Restart',
+    levelGood: 'Well Mastered',
+    levelFair: 'Fair',
+    levelWeak: 'Needs Improvement',
+    adviceAll: 'You answered all {total} questions correctly! You have a solid grasp of this topic. Try advanced problems and the next topics.',
+    adviceGood: 'Good mastery ({correct}/{total}). Only question {wrong} needs review. Review the related lecture notes and try again.',
+    adviceFair: 'Basics established ({correct}/{total}), but question {wrong} was wrong. Read the corresponding lecture notes and practice related problems.',
+    adviceWeak: 'Low mastery ({correct}/{total}), question {wrong} was wrong. Consolidate prerequisites, read the lecture notes, and finish basic problems first.',
+    noLecture: 'No lecture notes',
+    generated: 'Generated',
+    generateMindmap: 'Generate Mind Map with AI',
+    mindmapHint: 'Tap the button above to generate a mind map for this topic',
+    aiFormatError: 'Unexpected AI response, please retry',
+    reportTotalSubmissions: 'Total Submissions',
+    reportAccepted: 'Accepted',
+    reportAccuracy: 'Accuracy',
+    reportAcRate: 'AC Rate',
+    reportBeatPercent: 'Better than % of Users',
+    reportSolved: 'Solved Problems',
+    reportTotalProblems: 'Total Problems',
+    reportStudyDays: 'Study Days'
   }
 }

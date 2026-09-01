@@ -1,6 +1,6 @@
 <template>
   <div class="contests-page">
-    <van-nav-bar title="竞赛列表" />
+    <van-nav-bar :title="$t('m.contests.title')" />
 
     <van-tabs
       v-model="activeTab"
@@ -36,19 +36,19 @@
           </div>
           <div class="card-meta">
             <van-icon name="medal-o" />
-            <span>赛制：{{ ruleLabel(c.rule_type) }}</span>
+            <span>{{ ruleLabel(c.rule_type) }}</span>
           </div>
         </div>
 
         <div v-if="loadingMore" class="load-more">
-          <van-loading size="18px" color="#1e3a8a">加载中...</van-loading>
+          <van-loading size="18px" color="#1e3a8a">{{ $t('m.common.loading') }}</van-loading>
         </div>
-        <div v-if="finished && contests.length" class="load-more finished">没有更多了</div>
+        <div v-if="finished && contests.length" class="load-more finished">{{ $t('m.common.noMore') }}</div>
       </template>
 
       <van-empty
         v-if="!loading && contests.length === 0"
-        description="暂无竞赛"
+        :description="$t('m.contests.noContest')"
       />
 
       <div ref="sentinel" class="scroll-sentinel"></div>
@@ -64,13 +64,6 @@ export default {
   data () {
     return {
       activeTab: 0,
-      // 与后端 ContestStatus 枚举一致：0=未开始 1=进行中 -1=已结束
-      tabs: [
-        { name: '全部', value: '' },
-        { name: '进行中', value: '1' },
-        { name: '即将开始', value: '0' },
-        { name: '已结束', value: '-1' }
-      ],
       contests: [],
       loading: true,
       loadingMore: false,
@@ -80,6 +73,15 @@ export default {
     }
   },
   computed: {
+    // 与后端 ContestStatus 枚举一致：0=未开始 1=进行中 -1=已结束
+    tabs () {
+      return [
+        { name: this.$t('m.common.all'), value: '' },
+        { name: this.$t('m.contests.ongoing'), value: '1' },
+        { name: this.$t('m.contests.upcoming'), value: '0' },
+        { name: this.$t('m.contests.ended'), value: '-1' }
+      ]
+    },
     showSkeleton () {
       return this.contests.length === 0 && this.loading
     }
@@ -143,13 +145,20 @@ export default {
       return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes())
     },
     statusLabel (s) {
-      return { '0': '即将开始', '1': '进行中', '-1': '已结束' }[String(s)] || '未知'
+      const map = {
+        '0': this.$t('m.contests.upcoming'),
+        '1': this.$t('m.contests.ongoing'),
+        '-1': this.$t('m.contests.ended')
+      }
+      return map[String(s)] || this.$t('m.contests.unknown')
     },
     statusType (s) {
       return { '0': 'warning', '1': 'success', '-1': 'default' }[String(s)] || 'default'
     },
     ruleLabel (r) {
-      return { ACM: 'ACM 赛制', OI: 'OI 赛制' }[r] || (r || '—')
+      if (r === 'ACM') return this.$t('m.contests.ruleACM')
+      if (r === 'OI') return this.$t('m.contests.ruleOI')
+      return r || '—'
     }
   }
 }

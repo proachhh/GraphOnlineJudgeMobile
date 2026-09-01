@@ -1,6 +1,6 @@
 <template>
   <div class="forum-page">
-    <van-nav-bar title="社区" fixed placeholder />
+    <van-nav-bar :title="$t('m.forum.title')" fixed placeholder />
 
     <!-- Category tabs: horizontal scrollable -->
     <div class="category-bar">
@@ -10,7 +10,7 @@
           :class="{ 'category-chip--active': !activeCategory }"
           @click="selectCategory(null)"
         >
-          全部
+          {{ $t('m.common.all') }}
         </div>
         <div
           v-for="cat in categories"
@@ -55,8 +55,8 @@
             <div v-else class="avatar-fallback"><van-icon name="user-o" size="20" /></div>
             <div class="post-card__author">
               <div class="post-card__name">
-                {{ post.author ? post.author.username : '匿名' }}
-                <van-tag v-if="post.is_pinned" type="danger" size="mini">置顶</van-tag>
+                {{ post.author ? post.author.username : $t('m.forum.anonymous') }}
+                <van-tag v-if="post.is_pinned" type="danger" size="mini">{{ $t('m.forum.pinned') }}</van-tag>
               </div>
               <div class="post-card__time">{{ formatTime(post.update_time || post.create_time) }}</div>
             </div>
@@ -92,12 +92,12 @@
         </div>
 
         <div v-if="loadingMore" class="load-more">
-          <van-loading size="18px" color="#1e3a8a">加载中...</van-loading>
+          <van-loading size="18px" color="#1e3a8a">{{ $t('m.common.loading') }}</van-loading>
         </div>
-        <div v-if="finished && list.length" class="load-more finished">没有更多了</div>
+        <div v-if="finished && list.length" class="load-more finished">{{ $t('m.common.noMore') }}</div>
       </template>
 
-      <van-empty v-if="!loading && list.length === 0" description="暂无帖子，快来抢沙发" />
+      <van-empty v-if="!loading && list.length === 0" :description="$t('m.forum.emptyPosts')" />
 
       <div ref="sentinel" class="scroll-sentinel"></div>
     </div>
@@ -117,18 +117,18 @@
       class="create-popup"
     >
       <div class="create-form">
-        <div class="create-form__title">发布动态</div>
+        <div class="create-form__title">{{ $t('m.forum.newPost') }}</div>
         <van-field
           v-model="newPost.title"
-          placeholder="标题（必填）"
+          :placeholder="$t('m.forum.titlePlaceholder')"
           maxlength="60"
           class="create-form__field"
         />
         <van-field
           readonly
           is-link
-          label="版块"
-          placeholder="选择版块"
+          :label="$t('m.forum.category')"
+          :placeholder="$t('m.forum.selectCategory')"
           :value="categoryName"
           input-align="right"
           class="create-form__field"
@@ -137,7 +137,7 @@
         <van-field
           v-model="newPost.content"
           type="textarea"
-          placeholder="分享你的想法...（支持 Markdown 与公式）"
+          :placeholder="$t('m.forum.contentPlaceholder')"
           :autosize="{ minHeight: 140 }"
           maxlength="10000"
           class="create-form__field create-form__content"
@@ -151,7 +151,7 @@
           class="create-form__submit"
           @click="onPublish"
         >
-          发布
+          {{ $t('m.forum.publish') }}
         </van-button>
       </div>
     </van-popup>
@@ -278,12 +278,12 @@ export default {
       const div = document.createElement('div')
       div.innerHTML = String(content)
       let text = (div.textContent || '').replace(/\s+/g, ' ').trim()
-      if (!text) text = '（图片/富文本内容，点击查看）'
+      if (!text) text = this.$t('m.forum.richContentHint')
       return text.length > 140 ? text.slice(0, 140) + '…' : text
     },
     onCreatePost () {
       if (!this.$store.state.user) {
-        Toast('请先登录')
+        Toast(this.$t('m.common.loginRequired'))
         this.$router.push('/login')
         return
       }
@@ -296,13 +296,13 @@ export default {
     },
     async onPublish () {
       const { title, content, category_id } = this.newPost
-      if (!title.trim()) return Toast('请输入标题')
-      if (!content.trim()) return Toast('请输入内容')
-      if (!category_id) return Toast('请选择版块')
+      if (!title.trim()) return Toast(this.$t('m.forum.titleRequired'))
+      if (!content.trim()) return Toast(this.$t('m.forum.contentRequired'))
+      if (!category_id) return Toast(this.$t('m.forum.categoryRequired'))
       this.publishing = true
       try {
         await api.createForumPost({ title, content, category_id })
-        Toast.success('发布成功')
+        Toast.success(this.$t('m.forum.publishSuccess'))
         this.showCreate = false
         this.newPost = { title: '', content: '', category_id: '' }
         this.selectCategoryAndReset()
@@ -329,7 +329,7 @@ export default {
       const dateStr = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
       const todayStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
       if (dateStr === todayStr) {
-        return `今天 ${pad(d.getHours())}:${pad(d.getMinutes())}`
+        return this.$t('m.common.today') + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes())
       }
       return `${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
     }

@@ -15,19 +15,19 @@
     <template v-else-if="problem">
       <div class="info-bar card-shadow">
         <div class="info-item">
-          <span class="label">题号</span>
+          <span class="label">{{ $t('m.problemDetail.id') }}</span>
           <span class="value">#{{ problem._id }}</span>
         </div>
         <div class="info-item">
-          <span class="label">时间限制</span>
+          <span class="label">{{ $t('m.problemDetail.timeLimit') }}</span>
           <span class="value">{{ timeLimit }}</span>
         </div>
         <div class="info-item">
-          <span class="label">内存限制</span>
+          <span class="label">{{ $t('m.problemDetail.memoryLimit') }}</span>
           <span class="value">{{ problem.memory_limit }}MB</span>
         </div>
         <div class="info-item">
-          <span class="label">难度</span>
+          <span class="label">{{ $t('m.problemDetail.difficulty') }}</span>
           <van-tag :type="diffTagType(problem.difficulty)" size="medium">{{ diffLabel(problem.difficulty) }}</van-tag>
         </div>
       </div>
@@ -36,42 +36,42 @@
         <h1 class="problem-title">{{ problem.title }}</h1>
 
         <section class="section">
-          <div class="section-title">题目描述</div>
+          <div class="section-title">{{ $t('m.problemDetail.description') }}</div>
           <div class="markdown-body" v-html="renderContent(problem.description)"></div>
         </section>
 
         <section class="section">
-          <div class="section-title">输入说明</div>
+          <div class="section-title">{{ $t('m.problemDetail.input') }}</div>
           <div class="markdown-body" v-html="renderContent(problem.input_description)"></div>
         </section>
 
         <section class="section">
-          <div class="section-title">输出说明</div>
+          <div class="section-title">{{ $t('m.problemDetail.output') }}</div>
           <div class="markdown-body" v-html="renderContent(problem.output_description)"></div>
         </section>
 
         <section class="section" v-if="problem.samples && problem.samples.length">
-          <div class="section-title">样例</div>
+          <div class="section-title">{{ $t('m.problemDetail.samples') }}</div>
           <div v-for="(s, i) in problem.samples" :key="i" class="sample">
-            <div class="sample-label">样例输入</div>
+            <div class="sample-label">{{ $t('m.problemDetail.sampleInput') }}</div>
             <pre class="sample-pre">{{ s.input }}</pre>
-            <div class="sample-label">样例输出</div>
+            <div class="sample-label">{{ $t('m.problemDetail.sampleOutput') }}</div>
             <pre class="sample-pre">{{ s.output }}</pre>
           </div>
         </section>
 
         <section class="section" v-if="problem.hint">
-          <div class="section-title">提示</div>
+          <div class="section-title">{{ $t('m.problemDetail.hint') }}</div>
           <div class="markdown-body" v-html="renderContent(problem.hint)"></div>
         </section>
       </div>
     </template>
 
-    <van-empty v-else description="题目加载失败" />
+    <van-empty v-else :description="$t('m.problemDetail.loadFailed')" />
 
     <div class="bottom-bar">
       <van-button type="primary" color="#1e3a8a" block round @click="openSubmit">
-        提交代码
+        {{ $t('m.problemDetail.submit') }}
       </van-button>
     </div>
 
@@ -84,9 +84,9 @@
       :style="{ maxHeight: '85%' }"
     >
       <div class="submit-popup">
-        <div class="popup-title">提交代码</div>
+        <div class="popup-title">{{ $t('m.problemDetail.submit') }}</div>
         <van-field
-          label="语言"
+          :label="$t('m.problemDetail.language')"
           readonly
           is-link
           input-align="right"
@@ -96,7 +96,7 @@
         <van-field
           v-model="code"
           type="textarea"
-          placeholder="请输入代码"
+          :placeholder="$t('m.problemDetail.codePlaceholder')"
           :autosize="{ maxHeight: 220, minHeight: 140 }"
           class="code-field"
         />
@@ -109,7 +109,7 @@
             :loading="submitting"
             @click="submitCode"
           >
-            提交
+            {{ $t('m.common.submit') }}
           </van-button>
         </div>
       </div>
@@ -148,13 +148,13 @@ export default {
   },
   computed: {
     navTitle () {
-      return this.problem && this.problem._id ? '#' + this.problem._id : '题目详情'
+      return this.problem && this.problem._id ? '#' + this.problem._id : this.$t('m.problemDetail.navTitle')
     },
     languages () {
       return this.problem && this.problem.languages ? this.problem.languages.slice() : []
     },
     languageLabel () {
-      return this.language || (this.languages[0] || '请选择')
+      return this.language || (this.languages[0] || this.$t('m.problemDetail.selectLanguage'))
     },
     timeLimit () {
       if (!this.problem) return ''
@@ -190,11 +190,11 @@ export default {
     },
     async submitCode () {
       if (!this.code.trim()) {
-        Toast.fail('请输入代码')
+        Toast.fail(this.$t('m.problemDetail.emptyCode'))
         return
       }
       if (!this.language) {
-        Toast.fail('请选择语言')
+        Toast.fail(this.$t('m.problemDetail.selectLangFirst'))
         return
       }
       this.submitting = true
@@ -205,7 +205,7 @@ export default {
           code: this.code
         })
         const sid = res && res.data && res.data.data && res.data.data.submission_id
-        Toast.success('提交成功')
+        Toast.success(this.$t('m.problemDetail.submitSuccess'))
         this.showSubmit = false
         if (sid !== undefined && sid !== null) {
           this.$router.push('/submission/' + sid)
@@ -224,7 +224,12 @@ export default {
       return renderMarkdown(String(text))
     },
     diffLabel (d) {
-      return { Low: '简单', Mid: '中等', High: '困难' }[d] || '未分类'
+      const map = {
+        Low: this.$t('m.problems.easy'),
+        Mid: this.$t('m.problems.medium'),
+        High: this.$t('m.problems.hard')
+      }
+      return map[d] || this.$t('m.problems.unclassified')
     },
     diffTagType (d) {
       return { Low: 'success', Mid: 'warning', High: 'danger' }[d] || 'default'
