@@ -1,9 +1,9 @@
 <template>
   <div class="forum-detail-page">
-    <van-nav-bar :title="$t('m.forumDetail.title')" left-arrow @click-left="onClickLeft" fixed placeholder />
+    <van-nav-bar :title="$t('forumDetail.title')" left-arrow @click-left="onClickLeft" fixed placeholder />
 
     <div v-if="loading" class="loading-wrap">
-      <van-loading size="36px" color="#1e3a8a">{{ $t('m.common.loading') }}</van-loading>
+      <van-loading size="36px" color="#1e3a8a">{{ $t('common.loading') }}</van-loading>
     </div>
 
     <div v-else-if="post" class="detail-content">
@@ -29,7 +29,7 @@
             <div v-else class="avatar-fallback avatar-fallback--sm">
               <van-icon name="user-o" size="18" />
             </div>
-            <span class="post-header__name">{{ post.author ? post.author.username : $t('m.forum.anonymous') }}</span>
+            <span class="post-header__name">{{ post.author ? post.author.username : $t('forum.anonymous') }}</span>
           </div>
           <van-tag
             v-if="post.category && post.category.name"
@@ -65,12 +65,12 @@
       <!-- Reply section -->
       <div class="reply-section">
         <div class="reply-section__title">
-          {{ $t('m.forum.reply') }}
+          {{ $t('forum.reply') }}
           <span class="reply-section__count">({{ commentTotal }})</span>
         </div>
 
         <div v-if="commentsLoading" class="reply-loading">
-          <van-loading size="20px" color="#969799">{{ $t('m.forumDetail.commentsLoading') }}</van-loading>
+          <van-loading size="20px" color="#969799">{{ $t('forumDetail.commentsLoading') }}</van-loading>
         </div>
 
         <template v-else>
@@ -95,7 +95,7 @@
               </div>
               <div class="reply-item__body">
                 <div class="reply-item__header">
-                  <span class="reply-item__author">{{ comment.author ? comment.author.username : $t('m.forum.anonymous') }}</span>
+                  <span class="reply-item__author">{{ comment.author ? comment.author.username : $t('forum.anonymous') }}</span>
                   <span class="reply-item__time">{{ formatTime(comment.create_time) }}</span>
                 </div>
                 <div class="reply-item__content markdown-body" v-html="renderText(comment.content)"></div>
@@ -110,14 +110,14 @@
                   </span>
                   <span class="op reply" @click="setReplyTarget(comment)">
                     <van-icon name="chat-o" />
-                    {{ $t('m.forum.reply') }}
+                    {{ $t('forum.reply') }}
                   </span>
                 </div>
 
                 <!-- 楼中楼 -->
                 <div v-if="comment.replies && comment.replies.length" class="sub-replies">
                   <div v-for="sub in comment.replies" :key="sub.id" class="sub-reply">
-                    <span class="sub-reply__author">{{ sub.author ? sub.author.username : $t('m.forum.anonymous') }}</span>
+                    <span class="sub-reply__author">{{ sub.author ? sub.author.username : $t('forum.anonymous') }}</span>
                     <span class="sub-reply__content" v-html="renderText(sub.content)"></span>
                     <span class="sub-reply__time">{{ formatTime(sub.create_time) }}</span>
                   </div>
@@ -125,23 +125,23 @@
               </div>
             </div>
           </div>
-          <van-empty v-else :description="$t('m.forumDetail.noComments')" image="search" />
+          <van-empty v-else :description="$t('forumDetail.noComments')" image="search" />
         </template>
       </div>
     </div>
 
-    <van-empty v-else :description="$t('m.forumDetail.postNotFound')" />
+    <van-empty v-else :description="$t('forumDetail.postNotFound')" />
 
     <!-- Reply input bar（移动端可直接回复） -->
     <div v-if="post" class="reply-bar">
       <div v-if="replyTarget" class="reply-bar__target">
-        {{ $t('m.forumDetail.replyTo') }} @{{ replyTarget.author ? replyTarget.author.username : $t('m.forum.anonymous') }}
+        {{ $t('forumDetail.replyTo') }} @{{ replyTarget.author ? replyTarget.author.username : $t('forum.anonymous') }}
         <van-icon name="close" @click="replyTarget = null" />
       </div>
       <div class="reply-bar__row">
         <van-field
           v-model="replyText"
-          :placeholder="$t('m.forumDetail.replyPlaceholder')"
+          :placeholder="$t('forumDetail.replyPlaceholder')"
           class="reply-bar__input"
           :border="false"
           @keyup.enter="onSendReply"
@@ -155,7 +155,7 @@
           :loading="sending"
           @click="onSendReply"
         >
-          {{ $t('m.aiChat.send') }}
+          {{ $t('aiChat.send') }}
         </van-button>
       </div>
     </div>
@@ -230,11 +230,11 @@ export default {
     async onSendReply () {
       const content = this.replyText.trim()
       if (!content) {
-        Toast(this.$t('m.forumDetail.replyRequired'))
+        Toast(this.$t('forumDetail.replyRequired'))
         return
       }
       if (!this.$store.state.user) {
-        Toast(this.$t('m.common.loginRequired'))
+        Toast(this.$t('common.loginRequired'))
         this.$router.push('/login')
         return
       }
@@ -245,7 +245,7 @@ export default {
           content,
           parent_id: (this.replyTarget && this.replyTarget.id) || ''
         })
-        Toast.success(this.$t('m.forumDetail.replySuccess'))
+        Toast.success(this.$t('forumDetail.replySuccess'))
         this.replyText = ''
         this.replyTarget = null
         this.commentTotal += 1
@@ -266,7 +266,7 @@ export default {
     },
     async onLikePost () {
       if (!this.$store.state.user) {
-        Toast(this.$t('m.common.loginRequired'))
+        Toast(this.$t('common.loginRequired'))
         this.$router.push('/login')
         return
       }
@@ -281,7 +281,7 @@ export default {
     },
     async onLikeComment (comment) {
       if (!this.$store.state.user) {
-        Toast(this.$t('m.common.loginRequired'))
+        Toast(this.$t('common.loginRequired'))
         this.$router.push('/login')
         return
       }
@@ -306,7 +306,7 @@ export default {
       const dateStr = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
       const todayStr = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
       if (dateStr === todayStr) {
-        return this.$t('m.common.today') + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes())
+        return this.$t('common.today') + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes())
       }
       return `${dateStr} ${pad(d.getHours())}:${pad(d.getMinutes())}`
     }

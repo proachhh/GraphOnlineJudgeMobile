@@ -173,6 +173,8 @@ export default {
     newPost: '发布动态',
     postTitle: '标题（必填）',
     postContent: '分享你的想法...（支持 Markdown 与公式）',
+    titlePlaceholder: '请输入标题',
+    contentPlaceholder: '分享你的想法...（支持 Markdown 与公式）',
     publish: '发布',
     like: '点赞',
     comment: '评论',

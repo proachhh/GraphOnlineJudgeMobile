@@ -45,10 +45,8 @@ export function saveLanguage (locale) {
 export function applyVantLocale (locale) {
   if (locale === 'en-US') {
     VantLocale.use('en-US', vantEnUS)
-    VantLocale('en-US')
   } else {
     VantLocale.use('zh-CN', vantZhCN)
-    VantLocale('zh-CN')
   }
 }
 

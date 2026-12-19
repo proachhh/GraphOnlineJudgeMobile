@@ -1,11 +1,11 @@
 <template>
   <div class="ranking-page">
-    <van-nav-bar :title="$t('m.ranking.title')" left-arrow @click-left="$router.back()" />
+    <van-nav-bar :title="$t('ranking.title')" left-arrow @click-left="$router.back()" />
 
     <van-list
       v-model="loading"
       :finished="finished"
-      :finished-text="$t('m.common.noMore')"
+      :finished-text="$t('common.noMore')"
       @load="onLoad"
     >
       <div class="podium" v-if="topThree.length > 0">
@@ -38,7 +38,7 @@
         <van-image round width="36" height="36" :src="avatarOf(item)" />
         <div class="info">
           <div class="name">{{ nameOf(item) }}</div>
-          <div class="sub">{{ $t('m.ranking.subCount', { n: subOf(item) }) }}</div>
+          <div class="sub">{{ $t('ranking.subCount', { n: subOf(item) }) }}</div>
         </div>
         <div class="solved">
           <span class="num">{{ solvedOf(item) }}</span>
@@ -77,7 +77,7 @@ export default {
       return item.userId || item.uid || item.id || item._rank
     },
     nameOf (item) {
-      return item.username || item.nickname || this.$t('m.ranking.anonymous')
+      return item.username || item.nickname || this.$t('ranking.anonymous')
     },
     avatarOf (item) {
       return item.avatar || item.avatarUrl || this.defaultAvatar

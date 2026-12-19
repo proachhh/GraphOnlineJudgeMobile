@@ -1,11 +1,11 @@
 <template>
   <div class="settings-page">
-    <van-nav-bar :title="$t('m.settings.title')" left-arrow @click-left="$router.back()" fixed placeholder />
+    <van-nav-bar :title="$t('settings.title')" left-arrow @click-left="$router.back()" fixed placeholder />
 
     <!-- 通用：语言切换 -->
-    <van-cell-group :title="$t('m.settings.general')" class="section">
+    <van-cell-group :title="$t('settings.general')" class="section">
       <van-cell
-        :title="$t('m.common.language')"
+        :title="$t('common.language')"
         :value="currentLanguageLabel"
         is-link
         @click="showLangSheet = true"
@@ -13,26 +13,26 @@
     </van-cell-group>
 
     <!-- 修改密码 -->
-    <van-cell-group :title="$t('m.settings.changePassword')" class="section">
+    <van-cell-group :title="$t('settings.changePassword')" class="section">
       <van-field
         v-model="pwdForm.old_password"
         type="password"
-        :label="$t('m.settings.oldPassword')"
-        :placeholder="$t('m.settings.oldPasswordPlaceholder')"
+        :label="$t('settings.oldPassword')"
+        :placeholder="$t('settings.oldPasswordPlaceholder')"
         clearable
       />
       <van-field
         v-model="pwdForm.new_password"
         type="password"
-        :label="$t('m.settings.newPassword')"
-        :placeholder="$t('m.settings.newPasswordPlaceholder')"
+        :label="$t('settings.newPassword')"
+        :placeholder="$t('settings.newPasswordPlaceholder')"
         clearable
       />
       <van-field
         v-model="pwdForm.confirm_password"
         type="password"
-        :label="$t('m.settings.confirmPassword')"
-        :placeholder="$t('m.settings.confirmPasswordPlaceholder')"
+        :label="$t('settings.confirmPassword')"
+        :placeholder="$t('settings.confirmPasswordPlaceholder')"
         clearable
       />
     </van-cell-group>
@@ -45,12 +45,12 @@
         :loading="pwdLoading"
         @click="onChangePassword"
       >
-        {{ $t('m.common.submit') }}
+        {{ $t('common.submit') }}
       </van-button>
     </div>
 
     <!-- 修改头像 -->
-    <van-cell-group :title="$t('m.settings.changeAvatar')" class="section">
+    <van-cell-group :title="$t('settings.changeAvatar')" class="section">
       <div class="avatar-row">
         <van-image
           round
@@ -73,10 +73,10 @@
               size="small"
               round
             >
-              {{ $t('m.settings.chooseImage') }}
+              {{ $t('settings.chooseImage') }}
             </van-button>
           </van-uploader>
-          <div class="avatar-tip">{{ $t('m.settings.avatarTip') }}</div>
+          <div class="avatar-tip">{{ $t('settings.avatarTip') }}</div>
         </div>
       </div>
     </van-cell-group>
@@ -90,14 +90,14 @@
         :disabled="!avatarData"
         @click="onUpdateAvatar"
       >
-        {{ $t('m.settings.uploadAvatar') }}
+        {{ $t('settings.uploadAvatar') }}
       </van-button>
     </div>
 
     <!-- 关于 -->
-    <van-cell-group :title="$t('m.settings.about')" class="section">
-      <van-cell :title="$t('m.settings.currentVersion')" :value="version" />
-      <van-cell :title="$t('m.settings.appName')" value="GraphOnlineJudge" />
+    <van-cell-group :title="$t('settings.about')" class="section">
+      <van-cell :title="$t('settings.currentVersion')" :value="version" />
+      <van-cell :title="$t('settings.appName')" value="GraphOnlineJudge" />
     </van-cell-group>
 
     <!-- 语言选择 -->
@@ -151,7 +151,7 @@ export default {
     onSelectLanguage (action) {
       setLanguage(action.value)
       this.showLangSheet = false
-      Toast.success(this.$t('m.settings.languageSwitched'))
+      Toast.success(this.$t('settings.languageSwitched'))
     },
     async loadUser () {
       try {
@@ -180,18 +180,18 @@ export default {
         this.avatarData = base64
         this.avatarPreview = base64
       } catch (e) {
-        Toast.fail(this.$t('m.settings.imageReadFailed'))
+        Toast.fail(this.$t('settings.imageReadFailed'))
       }
     },
     async onUpdateAvatar () {
       if (!this.avatarData) {
-        Toast(this.$t('m.settings.chooseImageFirst'))
+        Toast(this.$t('settings.chooseImageFirst'))
         return
       }
       this.avatarLoading = true
       try {
         await api.updateProfile({ avatar: this.avatarData })
-        Toast.success(this.$t('m.settings.avatarUpdated'))
+        Toast.success(this.$t('settings.avatarUpdated'))
         this.avatarData = ''
         // 同步更新本地用户信息
         try {
@@ -211,21 +211,21 @@ export default {
     async onChangePassword () {
       const { old_password, new_password, confirm_password } = this.pwdForm
       if (!old_password || !new_password || !confirm_password) {
-        Toast(this.$t('m.settings.fillAllFields'))
+        Toast(this.$t('settings.fillAllFields'))
         return
       }
       if (new_password.length < 6) {
-        Toast.fail(this.$t('m.settings.passwordTooShort'))
+        Toast.fail(this.$t('settings.passwordTooShort'))
         return
       }
       if (new_password !== confirm_password) {
-        Toast.fail(this.$t('m.settings.passwordMismatch'))
+        Toast.fail(this.$t('settings.passwordMismatch'))
         return
       }
       this.pwdLoading = true
       try {
         await api.changePassword({ old_password, new_password })
-        Toast.success(this.$t('m.settings.passwordChanged'))
+        Toast.success(this.$t('settings.passwordChanged'))
         this.pwdForm = {
           old_password: '',
           new_password: '',

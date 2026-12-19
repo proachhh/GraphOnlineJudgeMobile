@@ -173,6 +173,8 @@ export default {
     newPost: 'New Post',
     postTitle: 'Title (required)',
     postContent: 'Share your thoughts... (Markdown & LaTeX supported)',
+    titlePlaceholder: 'Enter a title',
+    contentPlaceholder: 'Share your thoughts... (Markdown & LaTeX supported)',
     publish: 'Publish',
     like: 'Like',
     comment: 'Comment',

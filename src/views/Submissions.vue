@@ -1,18 +1,18 @@
 <template>
   <div class="submissions-page">
-    <van-nav-bar :title="$t('m.submissions.title')" left-arrow @click-left="onClickLeft" fixed placeholder />
+    <van-nav-bar :title="$t('submissions.title')" left-arrow @click-left="onClickLeft" fixed placeholder />
     <van-tabs v-model="activeTab" @change="onTabChange" sticky offset-top="46px" color="#1e3a8a" title-active-color="#1e3a8a">
-      <van-tab :title="$t('m.common.all')" />
-      <van-tab :title="$t('m.judgeStatus.ac')" />
-      <van-tab :title="$t('m.submissions.notPassed')" />
+      <van-tab :title="$t('common.all')" />
+      <van-tab :title="$t('judgeStatus.ac')" />
+      <van-tab :title="$t('submissions.notPassed')" />
     </van-tabs>
 
     <van-list
       v-model="loading"
       :finished="finished"
       :error="error"
-      :finished-text="list.length > 0 ? $t('m.common.noMore') : ''"
-      :error-text="$t('m.submissions.loadFailed')"
+      :finished-text="list.length > 0 ? $t('common.noMore') : ''"
+      :error-text="$t('submissions.loadFailed')"
       @load="onLoad"
     >
       <van-cell
@@ -30,7 +30,7 @@
         </template>
         <template #title>
           <div class="cell-title-row">
-            <span class="cell-title">{{ $t('m.submissions.problem') }} #{{ item.problem }}</span>
+            <span class="cell-title">{{ $t('submissions.problem') }} #{{ item.problem }}</span>
             <van-tag :type="getStatusTagType(item.result)" size="medium">
               {{ getStatusName(item.result) }}
             </van-tag>
@@ -55,7 +55,7 @@
       </van-cell>
     </van-list>
 
-    <van-empty v-if="finished && list.length === 0 && !loading" :description="$t('m.submissions.noSubmission')" />
+    <van-empty v-if="finished && list.length === 0 && !loading" :description="$t('submissions.noSubmission')" />
   </div>
 </template>
 
@@ -138,7 +138,7 @@ export default {
     },
     getStatusName (result) {
       const s = JUDGE_STATUS[String(result)]
-      return s ? this.$t('m.judgeStatus.' + s.key) : this.$t('m.judgeStatus.unknown')
+      return s ? this.$t('judgeStatus.' + s.key) : this.$t('judgeStatus.unknown')
     },
     getStatusShort (result) {
       const s = JUDGE_STATUS[String(result)]

@@ -14,16 +14,16 @@
       <div class="info-stats">
         <div class="info-stat">
           <div class="info-stat-value">{{ knowledge.problemCount != null ? knowledge.problemCount : (knowledge.problem_count || 0) }}</div>
-          <div class="info-stat-label">{{ $t('m.knowledge.problemCountLabel') }}</div>
+          <div class="info-stat-label">{{ $t('knowledge.problemCountLabel') }}</div>
         </div>
         <div class="info-divider"></div>
         <div class="info-stat">
           <div class="info-stat-value">{{ masteryValue }}%</div>
-          <div class="info-stat-label">{{ $t('m.home.mastery') }}</div>
+          <div class="info-stat-label">{{ $t('home.mastery') }}</div>
         </div>
       </div>
       <div class="info-progress">
-        <span class="progress-label">{{ $t('m.knowledge.masteryProgress') }}</span>
+        <span class="progress-label">{{ $t('knowledge.masteryProgress') }}</span>
         <van-progress
           :percentage="masteryValue"
           color="#1e3a8a"
@@ -36,22 +36,22 @@
 
     <!-- Learning space grid -->
     <div class="section">
-      <div class="section-title">{{ $t('m.knowledge.learningSpace') }}</div>
+      <div class="section-title">{{ $t('knowledge.learningSpace') }}</div>
       <div class="grid-card card-shadow">
         <van-grid :column-num="2" :border="false">
-          <van-grid-item icon="aim" :text="$t('m.knowledge.diagnosis')" @click="goDiagnosis" />
-          <van-grid-item icon="description" :text="$t('m.knowledge.lecture')" @click="onLecture" />
-          <van-grid-item icon="edit" :text="$t('m.knowledge.practice')" @click="onPractice" />
-          <van-grid-item icon="cluster" :text="$t('m.knowledge.mindmap')" @click="onMindMap" />
-          <van-grid-item icon="chat-o" :text="$t('m.knowledge.discussion')" @click="goForum" />
-          <van-grid-item icon="chart-trending-o" :text="$t('m.knowledge.report')" @click="onReport" />
+          <van-grid-item icon="aim" :text="$t('knowledge.diagnosis')" @click="goDiagnosis" />
+          <van-grid-item icon="description" :text="$t('knowledge.lecture')" @click="onLecture" />
+          <van-grid-item icon="edit" :text="$t('knowledge.practice')" @click="onPractice" />
+          <van-grid-item icon="cluster" :text="$t('knowledge.mindmap')" @click="onMindMap" />
+          <van-grid-item icon="chat-o" :text="$t('knowledge.discussion')" @click="goForum" />
+          <van-grid-item icon="chart-trending-o" :text="$t('knowledge.report')" @click="onReport" />
         </van-grid>
       </div>
     </div>
 
     <!-- Related problems -->
     <div class="section" v-if="showProblems">
-      <div class="section-title">{{ $t('m.knowledge.relatedProblems') }}</div>
+      <div class="section-title">{{ $t('knowledge.relatedProblems') }}</div>
       <van-skeleton :row="4" :loading="problemsLoading" class="block-skeleton">
         <div v-if="problems.length" class="problem-list">
           <div
@@ -67,7 +67,7 @@
             <div class="problem-title">{{ p.title }}</div>
           </div>
         </div>
-        <van-empty v-else :description="$t('m.knowledge.noProblems')" />
+        <van-empty v-else :description="$t('knowledge.noProblems')" />
       </van-skeleton>
     </div>
 
@@ -80,25 +80,25 @@
       :style="{ height: '85%' }"
     >
       <div class="diag-popup">
-        <div class="popup-title">{{ $t('m.knowledge.diagnosis') }}</div>
+        <div class="popup-title">{{ $t('knowledge.diagnosis') }}</div>
 
         <!-- 待开始 -->
         <div v-if="diagStage === 'idle'" class="diag-intro">
-          <p>{{ $t('m.knowledge.diagIntro', { topic: topicName }) }}</p>
+          <p>{{ $t('knowledge.diagIntro', { topic: topicName }) }}</p>
           <van-button
             type="primary"
             color="#1e3a8a"
             round
             block
             :loading="diagLoading"
-            :loading-text="$t('m.knowledge.generating')"
+            :loading-text="$t('knowledge.generating')"
             @click="startDiagnosis"
-          >{{ $t('m.knowledge.startDiagnosis') }}</van-button>
+          >{{ $t('knowledge.startDiagnosis') }}</van-button>
         </div>
 
         <!-- 答题 -->
         <div v-else-if="diagStage === 'quiz' && currentQuiz" :key="'quiz-' + diagIndex" class="diag-quiz">
-          <div class="quiz-counter">{{ $t('m.knowledge.quizProgress', { current: diagIndex + 1, total: diagQuestions.length }) }}</div>
+          <div class="quiz-counter">{{ $t('knowledge.quizProgress', { current: diagIndex + 1, total: diagQuestions.length }) }}</div>
           <div class="quiz-question">{{ currentQuiz.question }}</div>
           <van-radio-group v-model="diagSelection" @change="onQuizSelect">
             <van-radio
@@ -112,14 +112,14 @@
 
         <!-- 单题结果 -->
         <div v-else-if="diagStage === 'answered' && currentQuiz" :key="'result-' + diagIndex" class="diag-quiz">
-          <div class="quiz-counter">{{ $t('m.knowledge.quizProgress', { current: diagIndex + 1, total: diagQuestions.length }) }}</div>
+          <div class="quiz-counter">{{ $t('knowledge.quizProgress', { current: diagIndex + 1, total: diagQuestions.length }) }}</div>
           <div class="quiz-question">{{ currentQuiz.question }}</div>
           <div class="quiz-feedback" :class="quizIsCorrect ? 'correct' : 'wrong'">
-            {{ quizIsCorrect ? $t('m.knowledge.correct') : $t('m.knowledge.wrong') }}
-            <span v-if="!quizIsCorrect">{{ $t('m.knowledge.correctAnswer') }}：{{ String.fromCharCode(65 + currentQuiz.answer) }}</span>
+            {{ quizIsCorrect ? $t('knowledge.correct') : $t('knowledge.wrong') }}
+            <span v-if="!quizIsCorrect">{{ $t('knowledge.correctAnswer') }}：{{ String.fromCharCode(65 + currentQuiz.answer) }}</span>
           </div>
           <div class="quiz-explanation" v-if="currentQuiz.explanation">
-            <span class="exp-label">{{ $t('m.knowledge.explanation') }}</span>
+            <span class="exp-label">{{ $t('knowledge.explanation') }}</span>
             <div class="exp-text markdown-body" v-html="renderMarkdown(currentQuiz.explanation)"></div>
           </div>
           <van-button
@@ -131,7 +131,7 @@
             size="small"
             class="quiz-next"
             @click="nextQuiz"
-          >{{ $t('m.knowledge.next') }}</van-button>
+          >{{ $t('knowledge.next') }}</van-button>
           <van-button
             v-else
             type="primary"
@@ -141,7 +141,7 @@
             size="small"
             class="quiz-next"
             @click="finishDiagnosis"
-          >{{ $t('m.knowledge.viewReport') }}</van-button>
+          >{{ $t('knowledge.viewReport') }}</van-button>
         </div>
 
         <!-- 诊断报告 -->
@@ -158,7 +158,7 @@
             block
             size="small"
             @click="restartDiagnosis"
-          >{{ $t('m.knowledge.restart') }}</van-button>
+          >{{ $t('knowledge.restart') }}</van-button>
         </div>
       </div>
     </van-popup>
@@ -172,12 +172,12 @@
       :style="{ height: '85%' }"
     >
       <div class="lecture-popup">
-        <div class="popup-title">{{ $t('m.knowledge.lecture') }}</div>
+        <div class="popup-title">{{ $t('knowledge.lecture') }}</div>
         <div v-if="lectureLoading" class="block-loading">
-          <van-loading size="24px">{{ $t('m.common.loading') }}</van-loading>
+          <van-loading size="24px">{{ $t('common.loading') }}</van-loading>
         </div>
         <div v-else-if="lectureHtml" class="lecture-content markdown-body" v-html="lectureHtml"></div>
-        <van-empty v-else :description="$t('m.knowledge.noLecture')" />
+        <van-empty v-else :description="$t('knowledge.noLecture')" />
       </div>
     </van-popup>
 
@@ -190,7 +190,7 @@
       :style="{ height: '85%' }"
     >
       <div class="mindmap-popup">
-        <div class="popup-title">{{ $t('m.knowledge.mindmap') }}</div>
+        <div class="popup-title">{{ $t('knowledge.mindmap') }}</div>
         <van-button
           type="primary"
           color="#1e3a8a"
@@ -198,10 +198,10 @@
           block
           size="small"
           :loading="mindmapLoading"
-          :loading-text="$t('m.knowledge.generatingShort')"
+          :loading-text="$t('knowledge.generatingShort')"
           :disabled="mindmapLoaded"
           @click="genMindmap"
-        >{{ mindmapLoaded ? $t('m.knowledge.generated') : $t('m.knowledge.generateMindmap') }}</van-button>
+        >{{ mindmapLoaded ? $t('knowledge.generated') : $t('knowledge.generateMindmap') }}</van-button>
         <div v-if="mindmapNodes.length" class="mindmap-tree">
           <div
             v-for="(node, i) in mindmapNodes"
@@ -214,7 +214,7 @@
             <span class="node-label">{{ node.name }}</span>
           </div>
         </div>
-        <van-empty v-else-if="!mindmapLoading" :description="$t('m.knowledge.mindmapHint')" />
+        <van-empty v-else-if="!mindmapLoading" :description="$t('knowledge.mindmapHint')" />
       </div>
     </van-popup>
 
@@ -227,9 +227,9 @@
       :style="{ maxHeight: '80%' }"
     >
       <div class="report-popup">
-        <div class="popup-title">{{ $t('m.knowledge.report') }}</div>
+        <div class="popup-title">{{ $t('knowledge.report') }}</div>
         <div v-if="reportLoading" class="block-loading">
-          <van-loading size="24px">{{ $t('m.common.loading') }}</van-loading>
+          <van-loading size="24px">{{ $t('common.loading') }}</van-loading>
         </div>
         <template v-else-if="reportRows.length">
           <div class="report-card card-shadow" v-for="(row, i) in reportRows" :key="i">
@@ -239,7 +239,7 @@
             </div>
           </div>
         </template>
-        <van-empty v-else :description="$t('m.user.noLearningData')" />
+        <van-empty v-else :description="$t('user.noLearningData')" />
       </div>
     </van-popup>
   </div>
@@ -300,9 +300,9 @@ export default {
     diagMasteryLevel () {
       if (!this.diagQuestions.length) return ''
       const r = this.diagCorrectCount / this.diagQuestions.length
-      if (r >= 0.75) return this.$t('m.knowledge.levelGood')
-      if (r >= 0.5) return this.$t('m.knowledge.levelFair')
-      return this.$t('m.knowledge.levelWeak')
+      if (r >= 0.75) return this.$t('knowledge.levelGood')
+      if (r >= 0.5) return this.$t('knowledge.levelFair')
+      return this.$t('knowledge.levelWeak')
     },
     diagAdvice () {
       const total = this.diagQuestions.length
@@ -311,16 +311,16 @@ export default {
       const wrongNums = wrong.map(x => x.idx).join('、')
       const params = { total, wrong: wrongNums, correct: this.diagCorrectCount }
       if (wrong.length === 0) {
-        return this.$t('m.knowledge.adviceAll', params)
+        return this.$t('knowledge.adviceAll', params)
       }
       const r = this.diagCorrectCount / total
       if (r >= 0.75) {
-        return this.$t('m.knowledge.adviceGood', params)
+        return this.$t('knowledge.adviceGood', params)
       }
       if (r >= 0.5) {
-        return this.$t('m.knowledge.adviceFair', params)
+        return this.$t('knowledge.adviceFair', params)
       }
-      return this.$t('m.knowledge.adviceWeak', params)
+      return this.$t('knowledge.adviceWeak', params)
     },
     mindmapNodes () {
       if (!this.mindmapTree) return []
@@ -349,11 +349,11 @@ export default {
     renderMarkdown,
     diffLabel (d) {
       const map = {
-        Low: this.$t('m.problems.easy'),
-        Mid: this.$t('m.problems.medium'),
-        High: this.$t('m.problems.hard')
+        Low: this.$t('problems.easy'),
+        Mid: this.$t('problems.medium'),
+        High: this.$t('problems.hard')
       }
-      return map[d] || this.$t('m.problems.unclassified')
+      return map[d] || this.$t('problems.unclassified')
     },
     diffTagType (d) {
       return { Low: 'success', Mid: 'warning', High: 'danger' }[d] || 'default'
@@ -382,7 +382,7 @@ export default {
         this.diagQuestions = questions
         this.diagStage = 'quiz'
       } catch (e) {
-        Toast.fail(this.$t('m.knowledge.aiFormatError'))
+        Toast.fail(this.$t('knowledge.aiFormatError'))
       } finally {
         this.diagLoading = false
       }
@@ -472,14 +472,14 @@ export default {
         this.mindmapTree = JSON.parse(match ? match[0] : jsonStr)
         this.mindmapLoaded = true
       } catch (e) {
-        Toast.fail(this.$t('m.knowledge.aiFormatError'))
+        Toast.fail(this.$t('knowledge.aiFormatError'))
       } finally {
         this.mindmapLoading = false
       }
     },
     flattenTree (node, depth = 0, result = []) {
       if (!node) return result
-      result.push({ name: String(node.name || node.title || this.$t('m.common.unknown')), depth })
+      result.push({ name: String(node.name || node.title || this.$t('common.unknown')), depth })
       if (Array.isArray(node.children)) {
         node.children.forEach(child => this.flattenTree(child, depth + 1, result))
       }
@@ -504,17 +504,17 @@ export default {
     },
     reportLabel (k) {
       const map = {
-        total_submissions: this.$t('m.knowledge.reportTotalSubmissions'),
-        total_ac: this.$t('m.knowledge.reportAccepted'),
-        accepted_submissions: this.$t('m.knowledge.reportAccepted'),
-        accuracy: this.$t('m.knowledge.reportAccuracy'),
-        acceptance_rate: this.$t('m.knowledge.reportAcRate'),
-        beat_percent: this.$t('m.knowledge.reportBeatPercent'),
-        solved_problems: this.$t('m.knowledge.reportSolved'),
-        total_problems: this.$t('m.knowledge.reportTotalProblems'),
-        study_days: this.$t('m.knowledge.reportStudyDays'),
-        mastery: this.$t('m.home.mastery'),
-        ranking: this.$t('m.user.rank')
+        total_submissions: this.$t('knowledge.reportTotalSubmissions'),
+        total_ac: this.$t('knowledge.reportAccepted'),
+        accepted_submissions: this.$t('knowledge.reportAccepted'),
+        accuracy: this.$t('knowledge.reportAccuracy'),
+        acceptance_rate: this.$t('knowledge.reportAcRate'),
+        beat_percent: this.$t('knowledge.reportBeatPercent'),
+        solved_problems: this.$t('knowledge.reportSolved'),
+        total_problems: this.$t('knowledge.reportTotalProblems'),
+        study_days: this.$t('knowledge.reportStudyDays'),
+        mastery: this.$t('home.mastery'),
+        ranking: this.$t('user.rank')
       }
       return map[k] || k
     },

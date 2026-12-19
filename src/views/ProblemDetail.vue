@@ -15,19 +15,19 @@
     <template v-else-if="problem">
       <div class="info-bar card-shadow">
         <div class="info-item">
-          <span class="label">{{ $t('m.problemDetail.id') }}</span>
+          <span class="label">{{ $t('problemDetail.id') }}</span>
           <span class="value">#{{ problem._id }}</span>
         </div>
         <div class="info-item">
-          <span class="label">{{ $t('m.problemDetail.timeLimit') }}</span>
+          <span class="label">{{ $t('problemDetail.timeLimit') }}</span>
           <span class="value">{{ timeLimit }}</span>
         </div>
         <div class="info-item">
-          <span class="label">{{ $t('m.problemDetail.memoryLimit') }}</span>
+          <span class="label">{{ $t('problemDetail.memoryLimit') }}</span>
           <span class="value">{{ problem.memory_limit }}MB</span>
         </div>
         <div class="info-item">
-          <span class="label">{{ $t('m.problemDetail.difficulty') }}</span>
+          <span class="label">{{ $t('problemDetail.difficulty') }}</span>
           <van-tag :type="diffTagType(problem.difficulty)" size="medium">{{ diffLabel(problem.difficulty) }}</van-tag>
         </div>
       </div>
@@ -36,42 +36,42 @@
         <h1 class="problem-title">{{ problem.title }}</h1>
 
         <section class="section">
-          <div class="section-title">{{ $t('m.problemDetail.description') }}</div>
+          <div class="section-title">{{ $t('problemDetail.description') }}</div>
           <div class="markdown-body" v-html="renderContent(problem.description)"></div>
         </section>
 
         <section class="section">
-          <div class="section-title">{{ $t('m.problemDetail.input') }}</div>
+          <div class="section-title">{{ $t('problemDetail.input') }}</div>
           <div class="markdown-body" v-html="renderContent(problem.input_description)"></div>
         </section>
 
         <section class="section">
-          <div class="section-title">{{ $t('m.problemDetail.output') }}</div>
+          <div class="section-title">{{ $t('problemDetail.output') }}</div>
           <div class="markdown-body" v-html="renderContent(problem.output_description)"></div>
         </section>
 
         <section class="section" v-if="problem.samples && problem.samples.length">
-          <div class="section-title">{{ $t('m.problemDetail.samples') }}</div>
+          <div class="section-title">{{ $t('problemDetail.samples') }}</div>
           <div v-for="(s, i) in problem.samples" :key="i" class="sample">
-            <div class="sample-label">{{ $t('m.problemDetail.sampleInput') }}</div>
+            <div class="sample-label">{{ $t('problemDetail.sampleInput') }}</div>
             <pre class="sample-pre">{{ s.input }}</pre>
-            <div class="sample-label">{{ $t('m.problemDetail.sampleOutput') }}</div>
+            <div class="sample-label">{{ $t('problemDetail.sampleOutput') }}</div>
             <pre class="sample-pre">{{ s.output }}</pre>
           </div>
         </section>
 
         <section class="section" v-if="problem.hint">
-          <div class="section-title">{{ $t('m.problemDetail.hint') }}</div>
+          <div class="section-title">{{ $t('problemDetail.hint') }}</div>
           <div class="markdown-body" v-html="renderContent(problem.hint)"></div>
         </section>
       </div>
     </template>
 
-    <van-empty v-else :description="$t('m.problemDetail.loadFailed')" />
+    <van-empty v-else :description="$t('problemDetail.loadFailed')" />
 
     <div class="bottom-bar">
       <van-button type="primary" color="#1e3a8a" block round @click="openSubmit">
-        {{ $t('m.problemDetail.submit') }}
+        {{ $t('problemDetail.submit') }}
       </van-button>
     </div>
 
@@ -84,9 +84,9 @@
       :style="{ maxHeight: '85%' }"
     >
       <div class="submit-popup">
-        <div class="popup-title">{{ $t('m.problemDetail.submit') }}</div>
+        <div class="popup-title">{{ $t('problemDetail.submit') }}</div>
         <van-field
-          :label="$t('m.problemDetail.language')"
+          :label="$t('problemDetail.language')"
           readonly
           is-link
           input-align="right"
@@ -96,7 +96,7 @@
         <van-field
           v-model="code"
           type="textarea"
-          :placeholder="$t('m.problemDetail.codePlaceholder')"
+          :placeholder="$t('problemDetail.codePlaceholder')"
           :autosize="{ maxHeight: 220, minHeight: 140 }"
           class="code-field"
         />
@@ -109,7 +109,7 @@
             :loading="submitting"
             @click="submitCode"
           >
-            {{ $t('m.common.submit') }}
+            {{ $t('common.submit') }}
           </van-button>
         </div>
       </div>
@@ -148,13 +148,13 @@ export default {
   },
   computed: {
     navTitle () {
-      return this.problem && this.problem._id ? '#' + this.problem._id : this.$t('m.problemDetail.navTitle')
+      return this.problem && this.problem._id ? '#' + this.problem._id : this.$t('problemDetail.navTitle')
     },
     languages () {
       return this.problem && this.problem.languages ? this.problem.languages.slice() : []
     },
     languageLabel () {
-      return this.language || (this.languages[0] || this.$t('m.problemDetail.selectLanguage'))
+      return this.language || (this.languages[0] || this.$t('problemDetail.selectLanguage'))
     },
     timeLimit () {
       if (!this.problem) return ''
@@ -190,11 +190,11 @@ export default {
     },
     async submitCode () {
       if (!this.code.trim()) {
-        Toast.fail(this.$t('m.problemDetail.emptyCode'))
+        Toast.fail(this.$t('problemDetail.emptyCode'))
         return
       }
       if (!this.language) {
-        Toast.fail(this.$t('m.problemDetail.selectLangFirst'))
+        Toast.fail(this.$t('problemDetail.selectLangFirst'))
         return
       }
       this.submitting = true
@@ -205,7 +205,7 @@ export default {
           code: this.code
         })
         const sid = res && res.data && res.data.data && res.data.data.submission_id
-        Toast.success(this.$t('m.problemDetail.submitSuccess'))
+        Toast.success(this.$t('problemDetail.submitSuccess'))
         this.showSubmit = false
         if (sid !== undefined && sid !== null) {
           this.$router.push('/submission/' + sid)
@@ -225,11 +225,11 @@ export default {
     },
     diffLabel (d) {
       const map = {
-        Low: this.$t('m.problems.easy'),
-        Mid: this.$t('m.problems.medium'),
-        High: this.$t('m.problems.hard')
+        Low: this.$t('problems.easy'),
+        Mid: this.$t('problems.medium'),
+        High: this.$t('problems.hard')
       }
-      return map[d] || this.$t('m.problems.unclassified')
+      return map[d] || this.$t('problems.unclassified')
     },
     diffTagType (d) {
       return { Low: 'success', Mid: 'warning', High: 'danger' }[d] || 'default'

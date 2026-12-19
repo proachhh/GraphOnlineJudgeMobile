@@ -1,6 +1,6 @@
 <template>
   <div class="contests-page">
-    <van-nav-bar :title="$t('m.contests.title')" />
+    <van-nav-bar :title="$t('contests.title')" />
 
     <van-tabs
       v-model="activeTab"
@@ -41,14 +41,14 @@
         </div>
 
         <div v-if="loadingMore" class="load-more">
-          <van-loading size="18px" color="#1e3a8a">{{ $t('m.common.loading') }}</van-loading>
+          <van-loading size="18px" color="#1e3a8a">{{ $t('common.loading') }}</van-loading>
         </div>
-        <div v-if="finished && contests.length" class="load-more finished">{{ $t('m.common.noMore') }}</div>
+        <div v-if="finished && contests.length" class="load-more finished">{{ $t('common.noMore') }}</div>
       </template>
 
       <van-empty
         v-if="!loading && contests.length === 0"
-        :description="$t('m.contests.noContest')"
+        :description="$t('contests.noContest')"
       />
 
       <div ref="sentinel" class="scroll-sentinel"></div>
@@ -76,10 +76,10 @@ export default {
     // 与后端 ContestStatus 枚举一致：0=未开始 1=进行中 -1=已结束
     tabs () {
       return [
-        { name: this.$t('m.common.all'), value: '' },
-        { name: this.$t('m.contests.ongoing'), value: '1' },
-        { name: this.$t('m.contests.upcoming'), value: '0' },
-        { name: this.$t('m.contests.ended'), value: '-1' }
+        { name: this.$t('common.all'), value: '' },
+        { name: this.$t('contests.ongoing'), value: '1' },
+        { name: this.$t('contests.upcoming'), value: '0' },
+        { name: this.$t('contests.ended'), value: '-1' }
       ]
     },
     showSkeleton () {
@@ -146,18 +146,18 @@ export default {
     },
     statusLabel (s) {
       const map = {
-        '0': this.$t('m.contests.upcoming'),
-        '1': this.$t('m.contests.ongoing'),
-        '-1': this.$t('m.contests.ended')
+        '0': this.$t('contests.upcoming'),
+        '1': this.$t('contests.ongoing'),
+        '-1': this.$t('contests.ended')
       }
-      return map[String(s)] || this.$t('m.contests.unknown')
+      return map[String(s)] || this.$t('contests.unknown')
     },
     statusType (s) {
       return { '0': 'warning', '1': 'success', '-1': 'default' }[String(s)] || 'default'
     },
     ruleLabel (r) {
-      if (r === 'ACM') return this.$t('m.contests.ruleACM')
-      if (r === 'OI') return this.$t('m.contests.ruleOI')
+      if (r === 'ACM') return this.$t('contests.ruleACM')
+      if (r === 'OI') return this.$t('contests.ruleOI')
       return r || '—'
     }
   }

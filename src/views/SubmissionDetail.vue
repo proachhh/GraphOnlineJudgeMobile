@@ -1,9 +1,9 @@
 <template>
   <div class="submission-detail-page">
-    <van-nav-bar :title="$t('m.submissionDetail.title')" left-arrow @click-left="onClickLeft" fixed placeholder />
+    <van-nav-bar :title="$t('submissionDetail.title')" left-arrow @click-left="onClickLeft" fixed placeholder />
 
     <div v-if="loading" class="loading-wrap">
-      <van-loading size="36px" color="#1e3a8a">{{ $t('m.common.loading') }}</van-loading>
+      <van-loading size="36px" color="#1e3a8a">{{ $t('common.loading') }}</van-loading>
     </div>
 
     <div v-else-if="submission" class="detail-content">
@@ -14,18 +14,18 @@
       </div>
 
       <!-- Info table -->
-      <van-cell-group :title="$t('m.submissionDetail.info')" class="info-group">
-        <van-cell :title="$t('m.submissions.problem')" :value="problemLabel" is-link @click="goProblem" />
-        <van-cell :title="$t('m.problemDetail.language')" :value="submission.language || '-'" />
-        <van-cell :title="$t('m.submissions.time')" :value="statTime" />
-        <van-cell :title="$t('m.submissions.memory')" :value="statMemory" />
-        <van-cell :title="$t('m.submissionDetail.submitTime')" :value="formatTime(submission.create_time)" />
+      <van-cell-group :title="$t('submissionDetail.info')" class="info-group">
+        <van-cell :title="$t('submissions.problem')" :value="problemLabel" is-link @click="goProblem" />
+        <van-cell :title="$t('problemDetail.language')" :value="submission.language || '-'" />
+        <van-cell :title="$t('submissions.time')" :value="statTime" />
+        <van-cell :title="$t('submissions.memory')" :value="statMemory" />
+        <van-cell :title="$t('submissionDetail.submitTime')" :value="formatTime(submission.create_time)" />
       </van-cell-group>
 
       <!-- Code section -->
       <div class="code-section">
         <div class="code-header">
-          <span class="code-header__title">{{ $t('m.submissionDetail.sourceCode') }}</span>
+          <span class="code-header__title">{{ $t('submissionDetail.sourceCode') }}</span>
           <van-button
             size="mini"
             icon="description"
@@ -33,7 +33,7 @@
             plain
             @click="copyCode"
           >
-            {{ $t('m.submissionDetail.copyCode') }}
+            {{ $t('submissionDetail.copyCode') }}
           </van-button>
         </div>
         <div class="code-scroll">
@@ -107,12 +107,12 @@ export default {
     copyCode () {
       const text = (this.submission && this.submission.code) || ''
       if (!text) {
-        Toast.fail(this.$t('m.submissionDetail.noCode'))
+        Toast.fail(this.$t('submissionDetail.noCode'))
         return
       }
       if (navigator.clipboard && navigator.clipboard.writeText) {
         navigator.clipboard.writeText(text).then(() => {
-          Toast.success(this.$t('m.submissionDetail.codeCopied'))
+          Toast.success(this.$t('submissionDetail.codeCopied'))
         }).catch(() => {
           this.fallbackCopy(text)
         })
@@ -130,9 +130,9 @@ export default {
       textarea.select()
       try {
         document.execCommand('copy')
-        Toast.success(this.$t('m.submissionDetail.codeCopied'))
+        Toast.success(this.$t('submissionDetail.codeCopied'))
       } catch (e) {
-        Toast.fail(this.$t('m.submissionDetail.copyFailed'))
+        Toast.fail(this.$t('submissionDetail.copyFailed'))
       }
       document.body.removeChild(textarea)
     },
@@ -153,7 +153,7 @@ export default {
     },
     getStatusName (result) {
       const s = JUDGE_STATUS[String(result)]
-      return s ? this.$t('m.judgeStatus.' + s.key) : this.$t('m.judgeStatus.unknown')
+      return s ? this.$t('judgeStatus.' + s.key) : this.$t('judgeStatus.unknown')
     },
     getStatusShort (result) {
       const s = JUDGE_STATUS[String(result)]

@@ -1,6 +1,6 @@
 <template>
   <div class="ai-chat">
-    <van-nav-bar :title="$t('m.aiChat.title')" />
+    <van-nav-bar :title="$t('aiChat.title')" />
 
     <div class="messages" ref="messages">
       <div
@@ -31,7 +31,7 @@
       <div class="input-row">
         <van-field
           v-model="inputText"
-          :placeholder="$t('m.aiChat.inputPlaceholder')"
+          :placeholder="$t('aiChat.inputPlaceholder')"
           :border="false"
           clearable
           @keydown.enter.native.prevent="onSend"
@@ -41,7 +41,7 @@
           color="#1e3a8a"
           :loading="loading"
           @click="onSend"
-        >{{ $t('m.aiChat.send') }}</van-button>
+        >{{ $t('aiChat.send') }}</van-button>
       </div>
     </div>
   </div>
@@ -58,16 +58,16 @@ export default {
       inputText: '',
       loading: false,
       messages: [
-        { role: 'ai', text: this.$t('m.aiChat.welcome'), html: '', loading: false }
+        { role: 'ai', text: this.$t('aiChat.welcome'), html: '', loading: false }
       ]
     }
   },
   computed: {
     suggestions () {
       return [
-        this.$t('m.aiChat.suggestion1'),
-        this.$t('m.aiChat.suggestion2'),
-        this.$t('m.aiChat.suggestion3')
+        this.$t('aiChat.suggestion1'),
+        this.$t('aiChat.suggestion2'),
+        this.$t('aiChat.suggestion3')
       ]
     }
   },
@@ -112,11 +112,11 @@ export default {
           this.scrollToBottom()
         })
         if (!aiMsg.text) {
-          aiMsg.text = this.$t('m.aiChat.noReply')
+          aiMsg.text = this.$t('aiChat.noReply')
           aiMsg.html = renderMarkdown(aiMsg.text)
         }
       } catch (e) {
-        aiMsg.text = this.$t('m.aiChat.requestFailed')
+        aiMsg.text = this.$t('aiChat.requestFailed')
         aiMsg.html = renderMarkdown(aiMsg.text)
       } finally {
         this.loading = false
