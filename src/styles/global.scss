@@ -7,11 +7,11 @@
 
 html, body {
   width: 100%;
-  height: 100%;
+  min-height: 100%;
   font-size: 14px;
-  color: #323233;
-  background: #f7f8fa;
-  overflow-x: hidden;
+  color: #152546;
+  background: var(--surface);
+  overflow-x: clip;
 }
 
 a {
@@ -30,12 +30,18 @@ img {
 
 // Vant theme overrides
 .van-nav-bar {
-  background: linear-gradient(135deg, #1e3a8a, #2563eb) !important;
+  // Avoid Vant 2's delayed placeholder measurement after a quick route change.
+  &.sticky-title {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+  }
+  background: white !important;
 
   .van-nav-bar__title,
   .van-nav-bar__text,
-  .van-nav-bar .van-icon {
-    color: #fff !important;
+  .van-icon {
+    color: #172c51 !important;
   }
 }
 
@@ -50,7 +56,8 @@ img {
 }
 
 .card-shadow {
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  box-shadow: 0 3px 14px #233c7306;
+  border: 1px solid #ebeff6;
 }
 
 .gradient-text {
@@ -132,4 +139,56 @@ img {
   .katex {
     font-size: 1.05em;
   }
+}
+
+:root {
+  --brand: #265ce7;
+  --surface: #f4f7fc;
+  --secondary: #637493;
+  --tab-height: calc(62px + env(safe-area-inset-bottom, 0px));
+}
+.hub-page {
+  max-width: 720px;
+  margin: auto;
+  padding: 0 16px 22px;
+  :where(button:not([class*="van-"])) { cursor: pointer; font: inherit; background: none; border: 0; color: inherit; }
+}
+.hub-header, .hub-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  h1, h2 { display: flex; align-items: center; gap: 8px; }
+  h1 { font-size: 22px; }
+  h2 { font-size: 18px; }
+}
+.hub-header { min-height: 64px; }
+.hub-heading { margin: 14px 0 6px; min-height: 40px; }
+.hub-page .hub-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  color: var(--brand);
+  font-size: 13px;
+}
+.hub-panel {
+  border-radius: 16px;
+  background: white;
+  overflow: hidden;
+  border: 1px solid #e9eef7;
+  box-shadow: 0 3px 14px #233c7305;
+}
+.hub-page .hub-primary {
+  display: inline-flex;
+  background: var(--brand);
+  color: white;
+  border-radius: 12px;
+  padding: 11px 23px;
+  font-weight: 600;
+}
+.hub-info {
+  padding: 28px 16px;
+  text-align: center;
+  color: var(--secondary);
+  line-height: 1.6;
 }

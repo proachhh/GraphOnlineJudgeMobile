@@ -1,6 +1,6 @@
 <template>
   <div class="settings-page">
-    <van-nav-bar :title="$t('settings.title')" left-arrow @click-left="$router.back()" fixed placeholder />
+    <van-nav-bar :title="$t('settings.title')" left-arrow @click-left="$router.back()" class="sticky-title" />
 
     <!-- 通用：语言切换 -->
     <van-cell-group :title="$t('settings.general')" class="section">
@@ -12,87 +12,90 @@
       />
     </van-cell-group>
 
-    <!-- 修改密码 -->
-    <van-cell-group :title="$t('settings.changePassword')" class="section">
-      <van-field
-        v-model="pwdForm.old_password"
-        type="password"
-        :label="$t('settings.oldPassword')"
-        :placeholder="$t('settings.oldPasswordPlaceholder')"
-        clearable
-      />
-      <van-field
-        v-model="pwdForm.new_password"
-        type="password"
-        :label="$t('settings.newPassword')"
-        :placeholder="$t('settings.newPasswordPlaceholder')"
-        clearable
-      />
-      <van-field
-        v-model="pwdForm.confirm_password"
-        type="password"
-        :label="$t('settings.confirmPassword')"
-        :placeholder="$t('settings.confirmPasswordPlaceholder')"
-        clearable
-      />
-    </van-cell-group>
-    <div class="action-bar">
-      <van-button
-        type="primary"
-        color="#1e3a8a"
-        block
-        round
-        :loading="pwdLoading"
-        @click="onChangePassword"
-      >
-        {{ $t('common.submit') }}
-      </van-button>
-    </div>
-
-    <!-- 修改头像 -->
-    <van-cell-group :title="$t('settings.changeAvatar')" class="section">
-      <div class="avatar-row">
-        <van-image
-          round
-          width="80"
-          height="80"
-          fit="cover"
-          :src="avatarPreview || defaultAvatar"
+    <template v-if="$store.state.user">
+      <!-- 修改密码 -->
+      <van-cell-group :title="$t('settings.changePassword')" class="section">
+        <van-field
+          v-model="pwdForm.old_password"
+          type="password"
+          :label="$t('settings.oldPassword')"
+          :placeholder="$t('settings.oldPasswordPlaceholder')"
+          clearable
         />
-        <div class="avatar-actions">
-          <van-uploader
-            :after-read="onAvatarRead"
-            :max-count="1"
-            :preview-image="false"
-            accept="image/*"
-          >
-            <van-button
-              icon="photo-o"
-              type="primary"
-              color="#1e3a8a"
-              size="small"
-              round
-            >
-              {{ $t('settings.chooseImage') }}
-            </van-button>
-          </van-uploader>
-          <div class="avatar-tip">{{ $t('settings.avatarTip') }}</div>
-        </div>
+        <van-field
+          v-model="pwdForm.new_password"
+          type="password"
+          :label="$t('settings.newPassword')"
+          :placeholder="$t('settings.newPasswordPlaceholder')"
+          clearable
+        />
+        <van-field
+          v-model="pwdForm.confirm_password"
+          type="password"
+          :label="$t('settings.confirmPassword')"
+          :placeholder="$t('settings.confirmPasswordPlaceholder')"
+          clearable
+        />
+      </van-cell-group>
+      <div class="action-bar">
+        <van-button
+          type="primary"
+          color="#1e3a8a"
+          block
+          round
+          :loading="pwdLoading"
+          @click="onChangePassword"
+        >
+          {{ $t('common.submit') }}
+        </van-button>
       </div>
-    </van-cell-group>
-    <div class="action-bar">
-      <van-button
-        type="primary"
-        color="#1e3a8a"
-        block
-        round
-        :loading="avatarLoading"
-        :disabled="!avatarData"
-        @click="onUpdateAvatar"
-      >
-        {{ $t('settings.uploadAvatar') }}
-      </van-button>
-    </div>
+
+      <!-- 修改头像 -->
+      <van-cell-group :title="$t('settings.changeAvatar')" class="section">
+        <div class="avatar-row">
+          <van-image
+            round
+            width="80"
+            height="80"
+            fit="cover"
+            :src="avatarPreview || defaultAvatar"
+          />
+          <div class="avatar-actions">
+            <van-uploader
+              :after-read="onAvatarRead"
+              :max-count="1"
+              :preview-image="false"
+              accept="image/*"
+            >
+              <van-button
+                icon="photo-o"
+                type="primary"
+                color="#1e3a8a"
+                size="small"
+                round
+              >
+                {{ $t('settings.chooseImage') }}
+              </van-button>
+            </van-uploader>
+            <div class="avatar-tip">{{ $t('settings.avatarTip') }}</div>
+          </div>
+        </div>
+      </van-cell-group>
+      <div class="action-bar">
+        <van-button
+          type="primary"
+          color="#1e3a8a"
+          block
+          round
+          :loading="avatarLoading"
+          :disabled="!avatarData"
+          @click="onUpdateAvatar"
+        >
+          {{ $t('settings.uploadAvatar') }}
+        </van-button>
+      </div>
+
+    </template>
 
     <!-- 关于 -->
     <van-cell-group :title="$t('settings.about')" class="section">
@@ -144,25 +147,15 @@ export default {
       }))
     }
   },
-  created () {
-    this.loadUser()
+  async created () {
+    const user = await this.$store.dispatch('ensureProfile')
+    if (user) this.avatarPreview = user.avatar || user.avatarUrl || ''
   },
   methods: {
     onSelectLanguage (action) {
       setLanguage(action.value)
       this.showLangSheet = false
       Toast.success(this.$t('settings.languageSwitched'))
-    },
-    async loadUser () {
-      try {
-        const res = await api.getUserInfo()
-        const user = res.data.data
-        if (user && (user.avatar || user.avatarUrl)) {
-          this.avatarPreview = user.avatar || user.avatarUrl
-        }
-      } catch (e) {
-        // 忽略，未登录时由全局拦截器处理
-      }
     },
     fileToBase64 (file) {
       return new Promise((resolve, reject) => {
@@ -190,18 +183,10 @@ export default {
       }
       this.avatarLoading = true
       try {
-        await api.updateProfile({ avatar: this.avatarData })
+        const { data } = await api.updateProfile({ avatar: this.avatarData })
         Toast.success(this.$t('settings.avatarUpdated'))
         this.avatarData = ''
-        // 同步更新本地用户信息
-        try {
-          const res = await api.getUserInfo()
-          if (res.data && res.data.data) {
-            this.$store.commit('SET_USER', res.data.data)
-          }
-        } catch (e) {
-          // 忽略同步错误
-        }
+        if (data.data) this.$store.commit('SET_USER', data.data)
       } catch (e) {
         // 错误提示由全局拦截器处理
       } finally {

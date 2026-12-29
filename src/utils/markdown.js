@@ -1,19 +1,31 @@
 import { marked } from 'marked'
 import katex from 'katex'
+import DOMPurify from 'dompurify'
 
-// 简单 XSS 过滤：移除 <script> 和 on* 事件属性
-function sanitize (html) {
-  return html
-    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
-    .replace(/\son\w+\s*=\s*"[^"]*"/gi, '')
-    .replace(/\son\w+\s*=\s*'[^']*'/gi, '')
-    .replace(/\son\w+\s*=\s*[^\s>]+/gi, '')
+// Rich-text editors often wrap Markdown in <p> tags. Parse inline syntax
+// on text nodes only, keeping existing tags, attributes and code intact.
+function renderHTMLBlock (html) {
+  const fragment = DOMPurify.sanitize(html, { RETURN_DOM_FRAGMENT: true })
+  const walker = document.createTreeWalker(fragment, NodeFilter.SHOW_TEXT)
+  const nodes = []
+  while (walker.nextNode()) nodes.push(walker.currentNode)
+  for (const node of nodes) {
+    if (node.parentElement?.closest('code, pre, kbd, samp, a')) continue
+    if (!/[*_~`\[\n]/.test(node.data)) continue
+    const content = node.data.replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    node.replaceWith(DOMPurify.sanitize(marked.parseInline(content), { RETURN_DOM_FRAGMENT: true }))
+  }
+  const container = document.createElement('div')
+  container.appendChild(fragment)
+  return container.innerHTML
 }
 
-marked.setOptions({
+marked.use({
   breaks: true,
   gfm: true,
-  sanitize: false
+  renderer: {
+    html ({ text, block }) { return block ? renderHTMLBlock(text) : text }
+  }
 })
 
 // 数学公式定界符（与 PC 端 OJFE 保持一致）
@@ -35,7 +47,7 @@ function extractMath (input) {
 
   // 保护行内代码与代码块
   const codeStore = []
-  text = text.replace(/```[\s\S]*?```|`[^`\n]+`/g, m => {
+  text = text.replace(/<pre\b[^>]*>[\s\S]*?<\/pre>|<code\b[^>]*>[\s\S]*?<\/code>|```[\s\S]*?```|`[^`\n]+`/gi, m => {
     codeStore.push(m)
     return `@@MATHCODE${codeStore.length - 1}@@`
   })
@@ -43,7 +55,7 @@ function extractMath (input) {
   for (const rule of MATH_RULES) {
     text = text.replace(rule.re, (m, body) => {
       try {
-        const html = katex.renderToString(body.trim(), {
+        const html = katex.renderToString(body.trim().replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&'), {
           throwOnError: false,
           displayMode: rule.display,
           strict: false,
@@ -73,11 +85,8 @@ export function renderMarkdown (text) {
 
   const { text: prepared, mathStore } = extractMath(t)
 
-  // 如果已经是 HTML，直接返回（公式已替换为 KaTeX HTML）
-  if (/<[a-zA-Z][^>]*>/.test(prepared) && !prepared.includes('```')) {
-    return restoreMath(prepared, mathStore)
-  }
-  return restoreMath(sanitize(marked(prepared)), mathStore)
+  const html = DOMPurify.sanitize(marked.parse(prepared))
+  return restoreMath(html, mathStore)
 }
 
 export default { renderMarkdown }

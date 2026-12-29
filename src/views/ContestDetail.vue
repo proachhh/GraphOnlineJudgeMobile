@@ -2,8 +2,7 @@
   <div class="contest-detail-page">
     <van-nav-bar
       left-arrow
-      fixed
-      placeholder
+      class="sticky-title"
       :title="$t('contestDetail.title')"
       @click-left="$router.back()"
     />
@@ -43,7 +42,17 @@
 
       <section class="section">
         <div class="section-title">{{ $t('contestDetail.problemList') }}</div>
-        <van-cell-group v-if="problems.length" inset>
+        <van-button v-if="access === 'login'" block type="primary"
+                    :to="{ name: 'login', query: { next: $route.fullPath } }">{{ $t('common.loginRequired') }}</van-button>
+        <p v-else-if="access === 'waiting'">{{ $t('contests.upcoming') }}</p>
+        <form v-else-if="access === 'password'" @submit.prevent="unlockContest">
+          <van-field v-model="password" type="password" :placeholder="$t('contestDetail.password')" />
+          <van-button block native-type="submit" type="primary" :loading="unlocking" :disabled="!password">
+            {{ $t('common.confirm') }}
+          </van-button>
+        </form>
+        <van-button v-else-if="access === 'error'" @click="fetchData">{{ $t('common.retry') }}</van-button>
+        <van-cell-group v-else-if="problems.length" inset>
           <van-cell
             v-for="(p, i) in problems"
             :key="p.id || i"
@@ -59,16 +68,16 @@
 
     <van-empty v-else :description="$t('contestDetail.loadFailed')" />
 
-    <div class="bottom-bar">
+    <div class="bottom-bar" v-if="access === 'ready'">
       <van-button
         type="primary"
         color="#1e3a8a"
         block
         round
         icon="chart-trending-o"
-        @click="openRanking"
+        :disabled="rankHidden" @click="openRanking"
       >
-        {{ $t('contestDetail.viewRanking') }}
+        {{ $t(rankHidden ? 'contestDetail.rankHidden' : 'contestDetail.viewRanking') }}
       </van-button>
     </div>
 
@@ -106,7 +115,11 @@
           </div>
         </div>
 
-        <div class="pp-actions">
+        <div class="pp-section" v-if="currentProblem.hint">
+          <div class="pp-section-title">{{ $t('problemDetail.hint') }}</div>
+          <div class="markdown-body" v-html="renderContent(currentProblem.hint)"></div>
+        </div>
+        <div class="pp-actions" v-if="!ended">
           <van-button type="primary" color="#1e3a8a" block round @click="goSubmit">{{ $t('problemDetail.submit') }}</van-button>
         </div>
       </div>
@@ -133,6 +146,7 @@
         <van-field
           v-model="code"
           type="textarea"
+          autocapitalize="off" autocorrect="off" :spellcheck="false"
           :placeholder="$t('problemDetail.codePlaceholder')"
           :autosize="{ maxHeight: 220, minHeight: 140 }"
           class="code-field"
@@ -172,7 +186,7 @@
     >
       <div class="ranking-popup">
         <div class="popup-title">{{ $t('contestDetail.ranking') }}</div>
-        <div v-if="rankingLoading" class="rank-loading">
+        <div v-if="rankingLoading && !ranking.length" class="rank-loading">
           <van-loading size="24px">{{ $t('common.loading') }}</van-loading>
         </div>
         <div v-else-if="ranking.length">
@@ -191,7 +205,10 @@
             <span class="score-col">{{ rankScore(r) }}</span>
           </div>
         </div>
-        <van-empty v-else :description="$t('contestDetail.noRanking')" />
+        <van-empty v-else-if="!rankingError" :description="$t('contestDetail.noRanking')" />
+        <van-button v-if="rankingError || ranking.length < rankingTotal" block :loading="rankingLoading" @click="loadRanks">
+          {{ $t(rankingError ? 'common.retry' : 'common.loadMore') }}
+        </van-button>
       </div>
     </van-popup>
   </div>
@@ -199,23 +216,29 @@
 
 <script>
 import api from '@/api'
+import { contestLabels, ONGOING, UPCOMING, ENDED } from '@/utils/contest'
+import submissionEditor from '@/utils/submissionEditor'
 import { Toast } from 'vant'
 import { renderMarkdown } from '@/utils/markdown'
 
 export default {
   name: 'ContestDetail',
+  mixins: [submissionEditor],
   data () {
     return {
       contestId: this.$route.params.id,
       loading: true,
       contest: null,
+      access: '',
+      password: '',
+      unlocking: false,
+      rankingTotal: 0,
+      rankingError: false,
       problems: [],
       showProblem: false,
       currentProblem: null,
       showSubmit: false,
       showLangPicker: false,
-      code: '',
-      language: '',
       submitting: false,
       showRanking: false,
       rankingLoading: false,
@@ -223,6 +246,14 @@ export default {
     }
   },
   computed: {
+    isManager () {
+      const user = this.$store.state.user?.user
+      return user && (user.admin_type === 'Super Admin' || user.id === this.contest?.created_by?.id)
+    },
+    ended () { return String(this.contest?.status) === ENDED },
+    rankHidden () {
+      return !this.isManager && !this.isACM && String(this.contest.status) === ONGOING && !this.contest.real_time_rank
+    },
     languages () {
       return this.currentProblem && this.currentProblem.languages
         ? this.currentProblem.languages.slice()
@@ -242,39 +273,73 @@ export default {
     this.fetchData()
   },
   methods: {
+    ...contestLabels,
     async fetchData () {
       this.loading = true
       try {
-        const [cRes, pRes] = await Promise.all([
+        const [res, profile] = await Promise.all([
           api.getContest(this.contestId),
-          api.getContestProblems(this.contestId)
+          this.$store.dispatch('ensureProfile')
         ])
-        this.contest = (cRes && cRes.data && cRes.data.data) || null
-        const pp = pRes && pRes.data && pRes.data.data
-        this.problems = Array.isArray(pp) ? pp : (pp && pp.results) || []
-      } catch (e) {
-        this.contest = null
-        this.problems = []
+        this.contest = res.data.data
+        if (!this.$store.state.profileLoaded) this.access = 'error'
+        else if (!profile) this.access = 'login'
+        else if (!this.isManager && String(this.contest.status) === UPCOMING) this.access = 'waiting'
+        else {
+          if (!this.isManager && this.contest.contest_type === 'Password Protected') {
+            const access = await api.getContestAccess(this.contestId)
+            if (!access.data.data.access) {
+              this.access = 'password'
+              return
+            }
+          }
+          await this.loadProblems()
+        }
+      } catch {
+        this.access = 'error'
       } finally {
         this.loading = false
+      }
+    },
+    async unlockContest () {
+      if (!this.password || this.unlocking) return
+      this.unlocking = true
+      try {
+        await api.verifyContestPassword(this.contestId, this.password)
+        this.password = ''
+        await this.loadProblems()
+      } catch {
+        // Keep the password form available for a retry.
+      } finally {
+        this.unlocking = false
+      }
+    },
+    async loadProblems () {
+      try {
+        const { data } = await api.getContestProblems(this.contestId)
+        this.problems = Array.isArray(data.data) ? data.data : data.data.results || []
+        this.access = 'ready'
+        const id = this.$route.params.problemID
+        if (id != null) {
+          const problem = this.problems.find(p => String(p._id) === id)
+          if (problem) this.openProblem(problem)
+          else Toast(this.$t('problemDetail.loadFailed'))
+        }
+      } catch {
+        this.access = 'error'
       }
     },
     openProblem (p) {
       this.currentProblem = p
       this.showProblem = true
     },
-    goSubmit () {
+    async goSubmit () {
       if (!this.currentProblem) return
-      this.language = this.languages[0] || ''
-      this.code = ''
-      this.showProblem = false
-      this.showSubmit = true
-    },
-    onLangConfirm (value) {
-      this.language = value
-      this.showLangPicker = false
+      await this.editDraft(this.currentProblem, this.contest.id)
+      if (this.showSubmit) this.showProblem = false
     },
     async submitCode () {
+      if (this.submitting) return
       if (!this.code.trim()) {
         Toast.fail(this.$t('problemDetail.emptyCode'))
         return
@@ -303,17 +368,24 @@ export default {
         this.submitting = false
       }
     },
-    async openRanking () {
-      if (!this.contest) return
+    openRanking () {
+      if (this.rankHidden || this.rankingLoading) return
       this.showRanking = true
       this.ranking = []
+      this.rankingTotal = 0
+      this.loadRanks()
+    },
+    async loadRanks () {
+      if (this.rankingLoading) return
       this.rankingLoading = true
+      this.rankingError = false
       try {
-        const res = await api.getRanking({ contest_id: this.contest.id })
-        const payload = (res && res.data && res.data.data) || {}
-        this.ranking = payload.results || (Array.isArray(payload) ? payload : []) || []
-      } catch (e) {
-        this.ranking = []
+        const { data } = await api.getContestRank(this.contest.id, this.ranking.length, 50)
+        const { results, total } = data.data
+        this.ranking.push(...results)
+        this.rankingTotal = results.length ? total : this.ranking.length
+      } catch {
+        this.rankingError = true
       } finally {
         this.rankingLoading = false
       }
@@ -336,18 +408,6 @@ export default {
       if (isNaN(d.getTime())) return iso
       const pad = n => String(n).padStart(2, '0')
       return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes())
-    },
-    statusLabel (s) {
-      // 与后端枚举一致：0=未开始(即将开始) 1=进行中 -1=已结束
-      const map = {
-        '0': this.$t('contests.upcoming'),
-        '1': this.$t('contests.ongoing'),
-        '-1': this.$t('contests.ended')
-      }
-      return map[String(s)] || this.$t('contests.unknown')
-    },
-    statusType (s) {
-      return { '0': 'warning', '1': 'success', '-1': 'default' }[String(s)] || 'default'
     },
     ruleLabel (r) {
       if (r === 'ACM') return this.$t('contests.ruleACM')

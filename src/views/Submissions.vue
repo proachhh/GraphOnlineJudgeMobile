@@ -1,16 +1,17 @@
 <template>
   <div class="submissions-page">
-    <van-nav-bar :title="$t('submissions.title')" left-arrow @click-left="onClickLeft" fixed placeholder />
+    <van-nav-bar :title="$t('submissions.title')" left-arrow @click-left="onClickLeft" class="sticky-title" />
     <van-tabs v-model="activeTab" @change="onTabChange" sticky offset-top="46px" color="#1e3a8a" title-active-color="#1e3a8a">
       <van-tab :title="$t('common.all')" />
       <van-tab :title="$t('judgeStatus.ac')" />
       <van-tab :title="$t('submissions.notPassed')" />
     </van-tabs>
 
+    <van-button v-if="pollStopped" block plain @click="onTabChange">{{ $t('common.refresh') }}</van-button>
     <van-list
       v-model="loading"
       :finished="finished"
-      :error="error"
+      :error.sync="error"
       :finished-text="list.length > 0 ? $t('common.noMore') : ''"
       :error-text="$t('submissions.loadFailed')"
       @load="onLoad"
@@ -61,6 +62,7 @@
 
 <script>
 import api from '@/api'
+import judgePolling, { isPending } from '@/utils/judgePolling'
 
 // 判题状态：key 对应 i18n judgeStatus 分组，short/type/cls 用于图标与样式
 const JUDGE_STATUS = {
@@ -79,6 +81,7 @@ const JUDGE_STATUS = {
 
 export default {
   name: 'Submissions',
+  mixins: [judgePolling],
   data () {
     return {
       activeTab: 0,
@@ -88,33 +91,54 @@ export default {
       error: false,
       offset: 0,
       limit: 20,
-      total: 0
+      total: 0,
+      revision: 0
     }
   },
   methods: {
     async onLoad () {
+      const revision = this.revision
       const result = this.getResultParam()
       try {
-        const res = await api.getSubmissions({ offset: this.offset, limit: this.limit, result })
+        const res = await api.getSubmissions({ offset: this.offset, limit: this.limit, result, myself: 1 })
+        if (revision !== this.revision) return
         const data = (res.data && res.data.data) || {}
         const results = data.results || []
         this.total = data.total || 0
 
         let filtered = results
         if (this.activeTab === 2) {
-          filtered = results.filter(item => item.result !== 0)
+          filtered = results.filter(item => Number(item.result) !== 0 && !isPending(item.result))
         }
 
         this.list.push(...filtered)
+        if (filtered.some(item => isPending(item.result))) this.pollAgain(this.updatePending)
         this.offset += results.length
 
         if (this.offset >= this.total || results.length === 0) {
           this.finished = true
         }
       } catch (e) {
-        this.error = true
+        if (revision === this.revision) this.error = true
       } finally {
-        this.loading = false
+        if (revision === this.revision) this.loading = false
+      }
+    },
+    async updatePending () {
+      const revision = this.revision
+      const index = this.list.findIndex(item => isPending(item.result))
+      if (index < 0) return
+      try {
+        const { data } = await api.getSubmissions({
+          myself: 1, limit: this.limit, offset: index
+        })
+        if (revision !== this.revision || this._isDestroyed) return
+        const results = new Map(data.data.results.map(item => [item.id, item]))
+        this.list = this.list.map(item => results.get(item.id) || item)
+        if (this.list.some(item => isPending(item.result))) this.pollAgain(this.updatePending)
+        else this.stopPolling()
+      } catch {
+        if (revision === this.revision) this.pollStopped = true
       }
     },
     getResultParam () {
@@ -122,6 +146,8 @@ export default {
       return undefined
     },
     onTabChange () {
+      this.revision++
+      this.stopPolling()
       this.list = []
       this.offset = 0
       this.total = 0

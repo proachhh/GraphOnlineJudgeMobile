@@ -1,100 +1,43 @@
 <template>
-  <div class="user-page">
-    <van-nav-bar :title="$t('user.title')" />
-
+  <div class="hub-page">
+    <header class="hub-header"><h1>{{ $t('tabBar.mine') }}</h1></header>
     <van-pull-refresh v-model="refreshing" @refresh="onRefresh">
-      <div class="user-card">
-        <template v-if="user">
-          <van-image
-            round
-            width="64"
-            height="64"
-            :src="avatarOf(user)"
-          />
-          <div class="user-meta">
-            <div class="username">{{ usernameOf(user) }}</div>
-            <div class="motto">{{ user.mood || user.motto || $t('user.lazyMotto') }}</div>
+      <div class="account hub-panel">
+        <div class="identity">
+          <van-image round width="58" height="58" fit="cover" :src="avatarOf(user)">
+            <template #error><van-icon name="user-o" size="30" /></template>
+          </van-image>
+          <div>
+            <h2 class="van-ellipsis">{{ user ? usernameOf(user) : $t('user.notLoggedIn') }}</h2>
+            <p>{{ user ? user.mood || $t('user.lazyMotto') : $t('hub.account') }}</p>
           </div>
-        </template>
-        <template v-else>
-          <van-image
-            round
-            width="64"
-            height="64"
-            :src="defaultAvatar"
-          />
-          <div class="user-meta">
-            <div class="username">{{ $t('user.notLoggedIn') }}</div>
-            <van-button
-              type="primary"
-              color="#1e3a8a"
-              size="small"
-              round
-              @click="goLogin"
-            >{{ $t('common.login') }} / {{ $t('common.register') }}</van-button>
-          </div>
-        </template>
+        </div>
+        <div v-if="user" class="stats">
+          <div><b>{{ acceptedCount }}</b>{{ $t('user.accepted') }}</div>
+          <div><b>{{ submissionCount }}</b>{{ $t('user.submissions') }}</div>
+          <div><b>{{ acRate }}%</b>{{ $t('user.acRate') }}</div>
+          <div><b>{{ userRank || '—' }}</b>{{ $t('user.rank') }}</div>
+        </div>
+        <div v-else class="account-links">
+          <router-link class="hub-primary" to="/login?next=/user">{{ $t('common.login') }}</router-link>
+          <router-link v-if="allowRegister" to="/register?next=/user">{{ $t('common.register') }}</router-link>
+        </div>
       </div>
-
-      <van-row v-if="user" class="stats">
-        <van-col span="6">
-          <div class="stat-num">{{ submissionCount }}</div>
-          <div class="stat-label">{{ $t('user.submissions') }}</div>
-        </van-col>
-        <van-col span="6">
-          <div class="stat-num">{{ acceptedCount }}</div>
-          <div class="stat-label">{{ $t('user.accepted') }}</div>
-        </van-col>
-        <van-col span="6">
-          <div class="stat-num">{{ acRate }}%</div>
-          <div class="stat-label">{{ $t('user.acRate') }}</div>
-        </van-col>
-        <van-col span="6">
-          <div class="stat-num">{{ userRank || '-' }}</div>
-          <div class="stat-label">{{ $t('user.rank') }}</div>
-        </van-col>
-      </van-row>
-
-      <van-cell-group class="menu" :border="false">
-        <van-cell
-          :title="$t('user.mySubmissions')"
-          icon="records"
-          is-link
-          @click="$router.push('/submissions')"
-        />
-        <van-cell
-          :title="$t('user.rank')"
-          icon="medal-o"
-          is-link
-          @click="$router.push('/ranking')"
-        />
-        <van-cell
-          :title="$t('user.forum')"
-          icon="chat-o"
-          is-link
-          @click="$router.push('/forum')"
-        />
-        <van-cell
-          :title="$t('user.profile')"
-          icon="chart-trending-o"
-          is-link
-          @click="onShowProfile"
-        />
-        <van-cell
-          :title="$t('common.settings')"
-          icon="setting-o"
-          is-link
-          @click="onSetting"
-        />
-        <van-cell
-          v-if="user"
-          :title="$t('common.logout')"
-          icon="close"
-          is-link
-          @click="onLogout"
-        />
+      <van-cell-group class="menu hub-panel" :border="false">
+        <van-cell v-if="user" :title="$t('user.profile')" icon="chart-trending-o" is-link @click="onShowProfile" />
+        <van-cell v-if="user" :title="$t('user.mySubmissions')" icon="records" is-link to="/submissions" />
+        <van-cell v-if="user && user.school_enabled" :title="$t('hub.myClasses')" icon="friends-o" is-link to="/class" />
+        <van-cell :title="$t('home.ranking')" icon="medal-o" is-link to="/ranking" />
       </van-cell-group>
+      <van-cell-group class="menu hub-panel" :border="false">
+        <van-cell :title="$t('common.settings')" icon="setting-o" is-link to="/settings" />
+        <van-cell :title="$t('hub.agreement')" icon="shield-o" is-link @click="showAgreement = true" />
+      </van-cell-group>
+      <button v-if="user" class="logout" @click="onLogout">{{ $t('common.logout') }}</button>
     </van-pull-refresh>
+    <van-popup v-model="showAgreement" round closeable position="bottom" :style="{ maxHeight: '80%' }">
+      <agreement-content />
+    </van-popup>
 
     <!-- 学习画像弹层 -->
     <van-popup
@@ -195,13 +138,16 @@
 
 <script>
 import api from '@/api'
-import { Toast } from 'vant'
+import { Toast, Dialog } from 'vant'
+import AgreementContent from '@/components/AgreementContent.vue'
 
 export default {
   name: 'User',
+  components: { AgreementContent },
   data () {
     return {
-      user: null,
+      showAgreement: false,
+      allowRegister: false,
       refreshing: false,
       showProfile: false,
       circleRate: 0,
@@ -212,6 +158,7 @@ export default {
     }
   },
   computed: {
+    user () { return this.$store.state.user },
     // 后端 UserProfile 字段为下划线风格：submission_number / accepted_number
     submissionCount () {
       const v = this.user && (this.user.submission_number != null ? this.user.submission_number : this.user.submissionNumber)
@@ -251,14 +198,14 @@ export default {
       return (u && ((u.user && u.user.username) || u.username || u.nickname)) || this.$t('user.defaultName')
     },
     async loadUser () {
+      await this.$store.dispatch('ensureProfile', true)
+      this.userRank = null
+      this.profileStats = null
+      if (this.user) return this.loadRank()
       try {
-        const res = await api.getUserInfo()
-        this.user = res.data.data
-        this.$store.commit('SET_USER', res.data.data)
-        this.loadRank()
-      } catch (e) {
-        this.user = null
-      }
+        const { data } = await api.getWebsiteConf()
+        this.allowRegister = data.data.allow_register === true
+      } catch (_) { this.allowRegister = false }
     },
     // 通过排行榜接口计算当前用户名次
     async loadRank () {
@@ -278,13 +225,6 @@ export default {
     async onRefresh () {
       await this.loadUser()
       this.refreshing = false
-      Toast(this.$t('common.refreshSuccess'))
-    },
-    goLogin () {
-      this.$router.push('/login')
-    },
-    onSetting () {
-      this.$router.push('/settings')
     },
     onShowProfile () {
       this.showProfile = true
@@ -307,12 +247,10 @@ export default {
     },
     async onLogout () {
       try {
+        await Dialog.confirm({ message: this.$t('hub.logout'), confirmButtonText: this.$t('common.logout') })
         await api.logout()
-      } catch (e) {
-        // 忽略登出接口错误，继续清理本地状态
-      }
+      } catch (_) { return }
       this.$store.commit('CLEAR_USER')
-      this.user = null
       Toast.success(this.$t('user.logoutSuccess'))
       this.$router.replace('/login')
     }
@@ -321,72 +259,49 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-.user-page {
-  min-height: 100vh;
-  background: #f7f8fa;
+.account {
+  padding: 20px 16px;
+  background: linear-gradient(120deg, white 48%, #e3edff);
 }
-
-.user-card {
+.identity {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  .van-image { flex-shrink: 0; background: #e9effa; }
+  div { min-width: 0; }
+  h2 { font-size: 20px; }
+  p { color: var(--secondary); font-size: 13px; margin-top: 6px; overflow-wrap: anywhere; }
+}
+.stats, .account-links {
   display: flex;
   align-items: center;
-  padding: 20px 16px;
-  margin: 0;
-  background: linear-gradient(135deg, #1e3a8a, #2563eb);
-
-  .van-image {
-    flex-shrink: 0;
-    border: 2px solid rgba(255, 255, 255, 0.6);
-  }
-
-  .user-meta {
-    margin-left: 14px;
-    color: #fff;
-
-    .username {
-      font-size: 18px;
-      font-weight: 600;
-    }
-
-    .motto {
-      margin-top: 4px;
-      font-size: 12px;
-      opacity: 0.85;
-      line-height: 1.4;
-    }
-
-    .van-button {
-      margin-top: 6px;
-    }
-  }
-}
-
-.stats {
-  background: #fff;
-  padding: 16px 0;
   text-align: center;
-
-  .stat-num {
-    font-size: 18px;
-    font-weight: 600;
-    color: #1e3a8a;
-  }
-
-  .stat-label {
-    margin-top: 4px;
-    font-size: 12px;
-    color: #969799;
-  }
+  margin-top: 20px;
 }
-
+.stats {
+  font-size: 12px;
+  color: var(--secondary);
+  div { flex: 1; }
+  b { display: block; color: #18356c; font-size: 18px; margin-bottom: 5px; }
+}
+.account-links {
+  gap: 12px;
+  a { flex: 1; justify-content: center; }
+  a + a { color: var(--brand); background: white; border: 1px solid #dce5f8; border-radius: 12px; padding: 10px; }
+}
+.hub-page .logout {
+  color: #ba3846;
+  width: 100%;
+  margin-top: 20px;
+  background: white;
+  padding: 15px;
+  border-radius: 14px;
+}
 .menu {
-  margin-top: 10px;
-
-  ::v-deep .van-cell {
-    padding: 14px 16px;
-    font-size: 15px;
-  }
+  margin-top: 16px;
+  ::v-deep .van-cell { padding: 15px 16px; font-size: 15px; color: #152546; }
+  ::v-deep .van-cell__left-icon { color: var(--brand); margin-right: 12px; font-size: 20px; }
 }
-
 .profile-popup {
   padding: 16px 16px 24px;
 

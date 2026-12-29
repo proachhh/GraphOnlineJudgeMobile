@@ -1,6 +1,6 @@
 <template>
   <div class="submission-detail-page">
-    <van-nav-bar :title="$t('submissionDetail.title')" left-arrow @click-left="onClickLeft" fixed placeholder />
+    <van-nav-bar :title="$t('submissionDetail.title')" left-arrow @click-left="onClickLeft" class="sticky-title" />
 
     <div v-if="loading" class="loading-wrap">
       <van-loading size="36px" color="#1e3a8a">{{ $t('common.loading') }}</van-loading>
@@ -13,6 +13,7 @@
         <div class="status-alert__name">{{ getStatusName(submission.result) }}</div>
       </div>
 
+      <van-button v-if="pollStopped" block plain @click="retry">{{ $t('common.refresh') }}</van-button>
       <!-- Info table -->
       <van-cell-group :title="$t('submissionDetail.info')" class="info-group">
         <van-cell :title="$t('submissions.problem')" :value="problemLabel" is-link @click="goProblem" />
@@ -41,11 +42,15 @@
         </div>
       </div>
     </div>
+    <van-empty v-else :description="$t('submissions.loadFailed')">
+      <van-button type="primary" @click="retry">{{ $t('common.retry') }}</van-button>
+    </van-empty>
   </div>
 </template>
 
 <script>
 import api from '@/api'
+import judgePolling, { isPending } from '@/utils/judgePolling'
 import { Toast } from 'vant'
 
 // 判题状态：key 对应 i18n judgeStatus 分组，short/cls 用于图标与样式
@@ -65,6 +70,7 @@ const JUDGE_STATUS = {
 
 export default {
   name: 'SubmissionDetail',
+  mixins: [judgePolling],
   data () {
     return {
       submission: null,
@@ -74,11 +80,11 @@ export default {
   computed: {
     statTime () {
       const info = (this.submission && this.submission.statistic_info) || {}
-      return info.time_cost || '-'
+      return info.time_cost ?? '-'
     },
     statMemory () {
       const info = (this.submission && this.submission.statistic_info) || {}
-      return info.memory_cost || '-'
+      return info.memory_cost ?? '-'
     },
     problemLabel () {
       if (!this.submission) return '-'
@@ -93,13 +99,20 @@ export default {
     this.fetchData()
   },
   methods: {
+    retry () {
+      this.stopPolling()
+      this.fetchData()
+    },
     async fetchData () {
-      this.loading = true
+      this.loading = !this.submission
       try {
         const res = await api.getSubmission(this.$route.params.id)
-        this.submission = (res.data && res.data.data) || null
+        if (this._isDestroyed) return
+        this.submission = res.data.data
+        if (this.submission && isPending(this.submission.result)) this.pollAgain(this.fetchData)
+        else this.stopPolling()
       } catch (e) {
-        // interceptor handles error toast
+        this.pollStopped = true
       } finally {
         this.loading = false
       }
@@ -137,6 +150,10 @@ export default {
       document.body.removeChild(textarea)
     },
     goProblem () {
+      if (this.submission.contest) {
+        this.$router.push('/contest/' + this.submission.contest)
+        return
+      }
       const p = this.submission && this.submission.problem
       let id = null
       if (p && typeof p === 'object') {

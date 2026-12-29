@@ -129,10 +129,11 @@ export default {
 
 <style lang="scss" scoped>
 .ai-chat {
-  height: calc(100vh - 70px);
+  height: calc(100vh - var(--tab-height));
+  height: calc(100dvh - var(--tab-height));
   display: flex;
   flex-direction: column;
-  background: #f2f3f5;
+  background: var(--surface);
 }
 
 .messages {
@@ -201,7 +202,7 @@ export default {
   flex-shrink: 0;
   background: #fff;
   border-top: 1px solid #ebedf0;
-  padding-bottom: env(safe-area-inset-bottom);
+  padding-bottom: 16px;
 
   .chips {
     display: flex;
@@ -231,7 +232,7 @@ export default {
     ::v-deep .van-field {
       flex: 1;
       padding: 6px 12px;
-      background: #f2f3f5;
+      background: var(--surface);
       border-radius: 18px;
     }
 

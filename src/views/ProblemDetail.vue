@@ -2,8 +2,7 @@
   <div class="problem-detail-page">
     <van-nav-bar
       left-arrow
-      fixed
-      placeholder
+      class="sticky-title"
       :title="navTitle"
       @click-left="$router.back()"
     />
@@ -96,6 +95,7 @@
         <van-field
           v-model="code"
           type="textarea"
+          autocapitalize="off" autocorrect="off" :spellcheck="false"
           :placeholder="$t('problemDetail.codePlaceholder')"
           :autosize="{ maxHeight: 220, minHeight: 140 }"
           class="code-field"
@@ -129,11 +129,13 @@
 
 <script>
 import api from '@/api'
+import submissionEditor from '@/utils/submissionEditor'
 import { Toast } from 'vant'
 import { renderMarkdown } from '@/utils/markdown'
 
 export default {
   name: 'ProblemDetail',
+  mixins: [submissionEditor],
   data () {
     return {
       problemId: this.$route.params.id,
@@ -141,8 +143,6 @@ export default {
       problem: null,
       showSubmit: false,
       showLangPicker: false,
-      code: '',
-      language: '',
       submitting: false
     }
   },
@@ -179,16 +179,10 @@ export default {
       }
     },
     openSubmit () {
-      if (!this.problem) return
-      if (!this.language && this.languages.length) this.language = this.languages[0]
-      this.code = ''
-      this.showSubmit = true
-    },
-    onLangConfirm (value) {
-      this.language = value
-      this.showLangPicker = false
+      if (this.problem) this.editDraft(this.problem)
     },
     async submitCode () {
+      if (this.submitting) return
       if (!this.code.trim()) {
         Toast.fail(this.$t('problemDetail.emptyCode'))
         return

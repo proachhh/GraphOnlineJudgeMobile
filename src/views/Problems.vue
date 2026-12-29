@@ -1,6 +1,6 @@
 <template>
   <div class="problems-page">
-    <van-nav-bar :title="$t('problems.listTitle')" />
+    <practice-header />
 
     <van-search
       v-model="keyword"
@@ -19,8 +19,8 @@
       v-model="activeTab"
       sticky
       :offset-top="0"
-      color="#1e3a8a"
-      title-active-color="#1e3a8a"
+      color="#265ce7"
+      title-active-color="#265ce7"
       @change="onTabChange"
     >
       <van-tab v-for="(tab, i) in tabs" :key="i" :title="tab.name" />
@@ -33,27 +33,13 @@
         </div>
       </template>
       <template v-else>
-        <div
-          v-for="p in problems"
-          :key="p.id || p._id"
-          class="problem-card card-shadow"
-          @click="goDetail(p)"
-        >
-          <div class="card-header">
-            <span class="problem-id">#{{ p._id }}</span>
-            <van-tag :type="diffTagType(p.difficulty)" size="medium">{{ diffLabel(p.difficulty) }}</van-tag>
-          </div>
-          <div class="card-title">{{ p.title }}</div>
-          <div class="card-footer">
-            <span class="rate">{{ $t('problems.acRate') }} {{ acceptanceRate(p) }}</span>
-            <span class="tags" v-if="p.tags && p.tags.length">
-              {{ p.tags.slice(0, 3).join($t('problems.tagSeparator')) }}
-            </span>
-          </div>
+        <div v-if="problems.length" class="hub-panel">
+          <problem-row v-for="p in problems" :key="p.id || p._id" class="problem-card"
+                       :problem="p" :caption="caption(p)" />
         </div>
 
         <div v-if="loadingMore" class="load-more">
-          <van-loading size="18px" color="#1e3a8a">{{ $t('common.loading') }}</van-loading>
+          <van-loading size="18px" color="#265ce7">{{ $t('common.loading') }}</van-loading>
         </div>
         <div v-if="finished && problems.length" class="load-more finished">{{ $t('common.noMore') }}</div>
       </template>
@@ -70,9 +56,12 @@
 </template>
 
 <script>
+import ProblemRow from '@/components/ProblemRow.vue'
+import PracticeHeader from '@/components/PracticeHeader.vue'
 import api from '@/api'
 
 export default {
+  components: { PracticeHeader, ProblemRow },
   name: 'Problems',
   data () {
     return {
@@ -82,6 +71,7 @@ export default {
       loading: true, // 首屏/重置加载
       loadingMore: false, // 追加加载
       finished: false,
+      requestId: 0,
       offset: 0,
       pageSize: 20
     }
@@ -117,7 +107,8 @@ export default {
       }
     },
     async fetchProblems (append) {
-      if (append) this.loadingMore = true
+      const requestId = ++this.requestId
+      this.loadingMore = append === true
       try {
         const res = await api.getProblemList({
           offset: this.offset,
@@ -125,6 +116,7 @@ export default {
           keyword: this.keyword,
           difficulty: this.tabs[this.activeTab].value
         })
+        if (requestId !== this.requestId) return
         const payload = (res && res.data && res.data.data) || {}
         const results = payload.results || (Array.isArray(payload) ? payload : [])
         this.problems.push(...results)
@@ -133,10 +125,12 @@ export default {
           this.finished = true
         }
       } catch (e) {
-        this.finished = true
+        if (requestId === this.requestId) this.finished = true
       } finally {
-        this.loading = false
-        this.loadingMore = false
+        if (requestId === this.requestId) {
+          this.loading = false
+          this.loadingMore = false
+        }
       }
     },
     onSearch () {
@@ -156,14 +150,9 @@ export default {
       this.loading = true
       this.fetchProblems()
     },
-    goDetail (p) {
-      this.$router.push('/problem/' + p._id)
-    },
-    diffLabel (d) {
-      return { Low: this.$t('problems.easy'), Mid: this.$t('problems.medium'), High: this.$t('problems.hard') }[d] || this.$t('problems.unclassified')
-    },
-    diffTagType (d) {
-      return { Low: 'success', Mid: 'warning', High: 'danger' }[d] || 'default'
+    caption (p) {
+      const rate = this.$t('problems.acRate') + ' ' + this.acceptanceRate(p)
+      return [rate, ...(p.tags || []).slice(0, 2)].join(' · ')
     },
     acceptanceRate (p) {
       const sub = p.submission_number != null ? p.submission_number : (p.total_submit || 0)
@@ -177,19 +166,19 @@ export default {
 
 <style lang="scss" scoped>
 .problems-page {
-  min-height: 100vh;
-  background: #f7f8fa;
-  padding-bottom: 70px;
+  min-height: calc(100vh - var(--tab-height));
+  background: var(--surface);
+  padding-bottom: 12px;
 }
 
 .search-action {
-  color: #1e3a8a;
+  color: #265ce7;
   font-size: 14px;
   padding: 0 4px;
 }
 
 .list-wrap {
-  padding: 8px;
+  padding: 12px 16px;
 }
 
 .skeleton-card {
@@ -197,53 +186,6 @@ export default {
   border-radius: 10px;
   padding: 14px;
   margin-bottom: 8px;
-}
-
-.problem-card {
-  background: #fff;
-  border-radius: 10px;
-  padding: 12px 14px;
-  margin-bottom: 8px;
-  transition: transform 0.15s;
-
-  &:active {
-    transform: scale(0.98);
-  }
-
-  .card-header {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-bottom: 8px;
-
-    .problem-id {
-      font-size: 13px;
-      font-weight: 600;
-      color: #1e3a8a;
-    }
-  }
-
-  .card-title {
-    font-size: 15px;
-    color: #323233;
-    line-height: 1.45;
-    margin-bottom: 8px;
-  }
-
-  .card-footer {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    font-size: 12px;
-    color: #969799;
-
-    .tags {
-      max-width: 60%;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-  }
 }
 
 .load-more {

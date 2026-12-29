@@ -1,13 +1,13 @@
 <template>
   <div class="contests-page">
-    <van-nav-bar :title="$t('contests.title')" />
+    <practice-header />
 
     <van-tabs
       v-model="activeTab"
       sticky
       :offset-top="0"
-      color="#1e3a8a"
-      title-active-color="#1e3a8a"
+      color="#265ce7"
+      title-active-color="#265ce7"
       @change="onTabChange"
     >
       <van-tab v-for="(tab, i) in tabs" :key="i" :title="tab.name" />
@@ -41,7 +41,7 @@
         </div>
 
         <div v-if="loadingMore" class="load-more">
-          <van-loading size="18px" color="#1e3a8a">{{ $t('common.loading') }}</van-loading>
+          <van-loading size="18px" color="#265ce7">{{ $t('common.loading') }}</van-loading>
         </div>
         <div v-if="finished && contests.length" class="load-more finished">{{ $t('common.noMore') }}</div>
       </template>
@@ -57,9 +57,12 @@
 </template>
 
 <script>
+import PracticeHeader from '@/components/PracticeHeader.vue'
 import api from '@/api'
+import { contestLabels, ONGOING, UPCOMING, ENDED } from '@/utils/contest'
 
 export default {
+  components: { PracticeHeader },
   name: 'Contests',
   data () {
     return {
@@ -73,13 +76,12 @@ export default {
     }
   },
   computed: {
-    // 与后端 ContestStatus 枚举一致：0=未开始 1=进行中 -1=已结束
     tabs () {
       return [
         { name: this.$t('common.all'), value: '' },
-        { name: this.$t('contests.ongoing'), value: '1' },
-        { name: this.$t('contests.upcoming'), value: '0' },
-        { name: this.$t('contests.ended'), value: '-1' }
+        { name: this.$t('contests.ongoing'), value: ONGOING },
+        { name: this.$t('contests.upcoming'), value: UPCOMING },
+        { name: this.$t('contests.ended'), value: ENDED }
       ]
     },
     showSkeleton () {
@@ -97,12 +99,14 @@ export default {
     if (this.observer) this.observer.disconnect()
   },
   methods: {
+    ...contestLabels,
     onIntersect (entries) {
       if (entries[0].isIntersecting && !this.loading && !this.loadingMore && !this.finished) {
         this.fetchContests(true)
       }
     },
     async fetchContests (append) {
+      const request = this.latestRequest = {}
       if (append) this.loadingMore = true
       try {
         const res = await api.getContestList({
@@ -110,6 +114,7 @@ export default {
           limit: this.pageSize,
           status: this.tabs[this.activeTab].value
         })
+        if (request !== this.latestRequest) return
         const payload = (res && res.data && res.data.data) || {}
         const results = payload.results || (Array.isArray(payload) ? payload : [])
         this.contests.push(...results)
@@ -118,10 +123,12 @@ export default {
           this.finished = true
         }
       } catch (e) {
-        this.finished = true
+        if (request === this.latestRequest) this.finished = true
       } finally {
-        this.loading = false
-        this.loadingMore = false
+        if (request === this.latestRequest) {
+          this.loading = false
+          this.loadingMore = false
+        }
       }
     },
     onTabChange () {
@@ -144,17 +151,6 @@ export default {
       const pad = n => String(n).padStart(2, '0')
       return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes())
     },
-    statusLabel (s) {
-      const map = {
-        '0': this.$t('contests.upcoming'),
-        '1': this.$t('contests.ongoing'),
-        '-1': this.$t('contests.ended')
-      }
-      return map[String(s)] || this.$t('contests.unknown')
-    },
-    statusType (s) {
-      return { '0': 'warning', '1': 'success', '-1': 'default' }[String(s)] || 'default'
-    },
     ruleLabel (r) {
       if (r === 'ACM') return this.$t('contests.ruleACM')
       if (r === 'OI') return this.$t('contests.ruleOI')
@@ -166,25 +162,25 @@ export default {
 
 <style lang="scss" scoped>
 .contests-page {
-  min-height: 100vh;
-  background: #f7f8fa;
-  padding-bottom: 70px;
+  min-height: calc(100vh - var(--tab-height));
+  background: var(--surface);
+  padding-bottom: 12px;
 }
 
 .list-wrap {
-  padding: 8px;
+  padding: 12px 16px;
 }
 
 .skeleton-card {
   background: #fff;
-  border-radius: 10px;
+  border-radius: 16px;
   padding: 14px;
   margin-bottom: 8px;
 }
 
 .contest-card {
   background: #fff;
-  border-radius: 10px;
+  border-radius: 16px;
   padding: 12px 14px;
   margin-bottom: 8px;
   transition: transform 0.15s;
@@ -203,7 +199,7 @@ export default {
       flex: 1;
       font-size: 15px;
       font-weight: 600;
-      color: #323233;
+      color: #152546;
       line-height: 1.4;
       margin-right: 8px;
     }
@@ -213,7 +209,7 @@ export default {
     display: flex;
     align-items: center;
     font-size: 12px;
-    color: #969799;
+    color: var(--secondary);
     line-height: 1.6;
 
     .van-icon {
@@ -228,7 +224,7 @@ export default {
   justify-content: center;
   padding: 14px 0 4px;
   font-size: 12px;
-  color: #969799;
+  color: var(--secondary);
 
   &.finished {
     color: #c8c9cc;

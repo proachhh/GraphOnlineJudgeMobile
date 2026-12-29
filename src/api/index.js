@@ -1,5 +1,6 @@
 import axios from 'axios'
 import { Toast } from 'vant'
+import router from '@/router'
 
 function getCookie (name) {
   const value = `; ${document.cookie}`
@@ -31,18 +32,22 @@ export function withSilentAuth () {
   return () => { suppressAuthToast = false }
 }
 
+function requireLogin () {
+  const route = router.currentRoute
+  if (suppressAuthToast || ['login', 'register'].includes(route.name)) return
+  Toast.fail('请先登录')
+  router.push({ name: 'login', query: { next: route.fullPath } }).catch(() => {})
+}
+
 instance.interceptors.response.use(
   res => {
     if (res.data && res.data.error !== undefined && res.data.error !== null) {
       const msg = (typeof res.data.data === 'string' ? res.data.data : res.data.error) || '操作失败'
       if (res.data.error === 'login-required') {
-        if (!suppressAuthToast) {
-          Toast.fail('请先登录')
-          setTimeout(() => { window.location.href = '/login' }, 1000)
-        }
+        requireLogin()
         return Promise.reject(res)
       }
-      Toast.fail(msg)
+      if (msg !== 'tfa_required') Toast.fail(msg)
       return Promise.reject(res)
     }
     return res
@@ -56,10 +61,7 @@ instance.interceptors.response.use(
       else if (resp.data.error) msg = resp.data.error
     }
     if (resp.status === 401) {
-      if (!suppressAuthToast) {
-        Toast.fail('请先登录')
-        setTimeout(() => { window.location.href = '/login' }, 1000)
-      }
+      requireLogin()
     } else {
       Toast.fail(msg)
     }
@@ -77,6 +79,9 @@ export default {
   login (data) {
     return instance.post('login', data)
   },
+  getCaptcha () {
+    return instance.get('captcha', { params: { t: Date.now() } })
+  },
   register (data) {
     return instance.post('register', data)
   },
@@ -91,6 +96,73 @@ export default {
   },
   updateProfile (data) {
     return instance.put('profile', data)
+  },
+
+  getClasses () {
+    return instance.get('school/class/')
+  },
+  getClassGrants () {
+    return instance.get('school/class/grant/')
+  },
+  requestClassGrant (data) {
+    return instance.post('school/class/grant/', data)
+  },
+  reviewClassGrant (data) {
+    return instance.put('school/class/grant/', data)
+  },
+  createClass (data) {
+    return instance.post('school/class/', data)
+  },
+  joinClass (data) {
+    return instance.post('school/class/member/', data)
+  },
+  leaveClass (class_id, expected_status) {
+    return instance.delete('school/class/member/', { params: { class_id, expected_status } })
+  },
+  getClassDetail (id) {
+    return instance.get('school/class/detail/', { params: { id } })
+  },
+  getClassMembers (class_id, status) {
+    return instance.get('school/class/member/', { params: { class_id, status } })
+  },
+  reviewMember (class_id, member_id, action) {
+    return instance.put('school/class/member/', { class_id, member_id, action })
+  },
+  getClassExams (class_id) {
+    return instance.get('school/exam/', { params: { class_id } })
+  },
+  getHomeworkProgress (class_id, page) {
+    return instance.get('school/class/homework/', { params: { class_id, page } })
+  },
+  getExamScore (exam_id, class_id) {
+    return instance.get('school/exam/score/', { params: { exam_id, class_id } })
+  },
+  getLiveProgress (exam_id, class_id) {
+    return instance.get('school/exam/live/', { params: { exam_id, class_id } })
+  },
+  getExamSession (exam_id) {
+    return instance.get('school/exam/session/', { params: { exam_id } })
+  },
+  heartbeatHomework (exam_id) {
+    return instance.post('school/exam/session/', { exam_id })
+  },
+  startHomework (exam_id) {
+    return instance.post('school/exam/enter/', { exam_id, fullscreen: false })
+  },
+  getHomeworkQuestion (exam_id, problem_id) {
+    return instance.get('school/exam/problem/', { params: { exam_id, problem_id } })
+  },
+  saveHomework (data) {
+    return instance.post('school/exam/draft/', data)
+  },
+  submitHomework (data) {
+    return instance.post('school/exam/submit/', data)
+  },
+  homeworkSubmissions (exam_id, problem_id) {
+    return instance.get('school/exam/submit/', { params: { exam_id, problem_id } })
+  },
+  finishHomework (exam_id) {
+    return instance.post('school/exam/finish/', { exam_id, exit: false })
   },
 
   // Problems
@@ -128,8 +200,14 @@ export default {
   getContestProblems (cid) {
     return instance.get('contest/problem', { params: { contest_id: cid } })
   },
-  getContestRank (cid) {
-    return instance.get('contest_rank', { params: { contest_id: cid } })
+  getContestAccess (cid) {
+    return instance.get('contest/access', { params: { contest_id: cid } })
+  },
+  verifyContestPassword (cid, password) {
+    return instance.post('contest/password', { contest_id: cid, password })
+  },
+  getContestRank (cid, offset, limit) {
+    return instance.get('contest_rank', { params: { contest_id: cid, offset, limit } })
   },
 
   // Ranking

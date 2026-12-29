@@ -2,11 +2,19 @@
   <div class="knowledge-detail page-container">
     <van-nav-bar
       left-arrow
-      fixed
-      placeholder
+      class="sticky-title"
       :title="topicName"
       @click-left="$router.back()"
     />
+
+    <van-action-sheet v-model="showNeighbors" :title="$t('hub.neighbors')">
+      <van-loading v-if="neighborsLoading" class="hub-info" />
+      <van-empty v-else-if="!neighborGroups.length" :description="$t('home.noKnowledge')" />
+      <van-cell-group v-for="group in neighborGroups" :title="$t('hub.' + group)" :key="group">
+        <van-cell v-for="name in neighbors[group]" :key="name" :title="name" is-link
+                  :to="{ name: 'knowledge-detail', params: { topic: name } }" />
+      </van-cell-group>
+    </van-action-sheet>
 
     <!-- Knowledge info card -->
     <div class="info-card card-shadow">
@@ -43,7 +51,7 @@
           <van-grid-item icon="description" :text="$t('knowledge.lecture')" @click="onLecture" />
           <van-grid-item icon="edit" :text="$t('knowledge.practice')" @click="onPractice" />
           <van-grid-item icon="cluster" :text="$t('knowledge.mindmap')" @click="onMindMap" />
-          <van-grid-item icon="chat-o" :text="$t('knowledge.discussion')" @click="goForum" />
+          <van-grid-item icon="cluster-o" :text="$t('hub.neighbors')" @click="openNeighbors" />
           <van-grid-item icon="chart-trending-o" :text="$t('knowledge.report')" @click="onReport" />
         </van-grid>
       </div>
@@ -254,7 +262,10 @@ export default {
   name: 'KnowledgeDetail',
   data () {
     return {
-      topicName: '',
+      topicName: this.$route.params.topic,
+      showNeighbors: false,
+      neighbors: {},
+      neighborsLoading: false,
       knowledge: {},
       showProblems: false,
       problems: [],
@@ -284,6 +295,9 @@ export default {
     }
   },
   computed: {
+    neighborGroups () {
+      return ['prerequisites', 'successors', 'related'].filter(key => this.neighbors[key] && this.neighbors[key].length)
+    },
     masteryValue () {
       let m = Number(this.knowledge && this.knowledge.mastery)
       if (isNaN(m)) m = 0
@@ -335,15 +349,9 @@ export default {
         .map(k => ({ label: this.reportLabel(k), value: d[k] }))
     }
   },
-  watch: {
-    $route: {
-      immediate: true,
-      handler () {
-        this.topicName = decodeURIComponent(this.$route.params.topic || '')
-        this.fetchKnowledge()
-        this.loadProblems()
-      }
-    }
+  created () {
+    this.fetchKnowledge()
+    this.loadProblems()
   },
   methods: {
     renderMarkdown,
@@ -485,8 +493,13 @@ export default {
       }
       return result
     },
-    goForum () {
-      this.$router.push('/forum')
+    async openNeighbors () {
+      this.showNeighbors = true
+      this.neighborsLoading = true
+      try {
+        const { data } = await api.getTopicNeighbors({ topic: this.topicName })
+        this.neighbors = data
+      } catch (_) { this.neighbors = {} } finally { this.neighborsLoading = false }
     },
     async onReport () {
       this.showReport = true
