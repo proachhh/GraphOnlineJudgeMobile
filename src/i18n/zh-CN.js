@@ -95,6 +95,11 @@ export default {
   },
   // 底部导航
   school: {
+    allGroupsAdmin: '全校班级',
+    teacherScope: '仅显示自己创建或授权有效的班级。',
+    personalScope: '当前只显示你创建的班级。',
+    adminScope: '管理员视图 · 包含其他教师的班级。',
+    classRole: { created: '我创建的', authorized: '授权管理', admin: '管理员' },
     stale: '连接异常，暂时显示上次数据，正在自动重试。',
     retryLive: '连接异常，正在自动重试。',
     autoRefresh: '每 10 秒刷新',

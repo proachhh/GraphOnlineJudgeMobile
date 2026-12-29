@@ -95,6 +95,11 @@ export default {
   },
   // Tab bar
   school: {
+    allGroupsAdmin: 'All classes',
+    teacherScope: 'Your classes and classes you are authorized to manage.',
+    personalScope: 'Only classes you created are shown.',
+    adminScope: 'Admin view includes classes created by other teachers.',
+    classRole: { created: 'Created by me', authorized: 'Delegated', admin: 'Administrator' },
     stale: 'Connection interrupted. Showing the last update while retrying.',
     retryLive: 'Connection interrupted. Retrying…',
     autoRefresh: 'Refreshes every 10s',

@@ -1,11 +1,13 @@
 <template>
   <school-page @ready="init">
     <header class="hub-header">
-      <h1>{{ $t('hub.myClasses') }}</h1>
+      <h1>{{ $t(all ? 'school.allGroupsAdmin' : 'hub.myClasses') }}</h1>
       <button class="hub-action" :disabled="loading" @click="load()"><van-icon name="replay" />{{ $t('common.refresh') }}</button>
     </header>
     <button class="hub-primary" @click="openForm"><van-icon name="plus" /> {{ $t(teacher ? 'school.create' : 'school.join') }}</button>
     <button v-if="teacher" class="hub-action grant-button" @click="grants = true">{{ $t('school.grants') }}</button>
+    <button v-if="admin" class="hub-action grant-button" :disabled="loading" @click="all=!all; load()">{{ $t(all ? 'hub.myClasses' : 'school.allGroupsAdmin') }}</button>
+    <p v-if="teacher" class="scope-tip">{{ $t(all ? 'school.adminScope' : admin ? 'school.personalScope' : 'school.teacherScope') }}</p>
     <van-popup v-model="grants" round closeable position="bottom" :style="{ height: '83%' }">
       <class-grants v-if="grants && teacher" :admin="admin" />
     </van-popup>
@@ -61,7 +63,7 @@ export default {
   name: 'ClassOverview',
   components: { SchoolPage, ClassGrants },
   data () {
-    return { classes: [], loading: true, failed: false, query: '', teacher: false, admin: false, grants: false, formOpen: false, busy: false, form: {}, review: true }
+    return { classes: [], loading: true, failed: false, query: '', all: false, teacher: false, admin: false, grants: false, formOpen: false, busy: false, form: {}, review: true }
   },
   computed: {
     filtered () {
@@ -73,6 +75,7 @@ export default {
     status (c) {
       if (c.status !== 'active') return this.$t('hub.inactive')
       if (!this.active(c)) return this.$t('hub.' + c.membership_status)
+      if (c.management) return this.$t('school.classRole.' + c.management)
       return this.$t('school.' + (c.is_manager ? 'manager' : c.role))
     },
     init (profile) {
@@ -83,12 +86,13 @@ export default {
     async load (auto = false) {
       this.failed = false
       this.loading = true
+      this.classes = []
       try {
-        const { data } = await api.getClasses()
+        const { data } = await api.getClasses(this.all ? 'all' : 'mine')
         this.classes = data.data
         this.query = ''
         const active = this.classes.filter(this.active)
-        if (auto && active.length === 1 && !this._isDestroyed && !this.formOpen && !this.grants) this.$router.replace('/class/' + active[0].id)
+        if (auto && !this.admin && active.length === 1 && !this._isDestroyed && !this.formOpen && !this.grants) this.$router.replace('/class/' + active[0].id)
       } catch (_) { this.failed = true } finally { this.loading = false }
     },
     openForm () {
@@ -122,6 +126,7 @@ export default {
 }
 </script>
 <style scoped>
-.grant-button { margin-left: 14px; }
+.grant-button { margin-left: 12px; }
+.scope-tip { color: #586986; line-height: 1.6; margin: 8px 0 12px; font-size: 13px; }
 .school > .hub-primary { align-items: center; gap: 6px; margin-bottom: 16px; }
 </style>

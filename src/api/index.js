@@ -98,8 +98,8 @@ export default {
     return instance.put('profile', data)
   },
 
-  getClasses () {
-    return instance.get('school/class/')
+  getClasses (scope = 'mine') {
+    return instance.get('school/class/', { params: { scope } })
   },
   getClassGrants () {
     return instance.get('school/class/grant/')
