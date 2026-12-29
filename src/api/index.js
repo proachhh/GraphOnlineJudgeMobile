@@ -137,8 +137,16 @@ export default {
   getExamScore (exam_id, class_id) {
     return instance.get('school/exam/score/', { params: { exam_id, class_id } })
   },
+  getMonitorReport (exam_id, class_id) {
+    return instance.get('school/exam/monitor/report/', { inlineError: true, timeout: 8000, params: { exam_id, class_id } })
+  },
+  getStudentMonitor (exam_id, class_id, user_id, before) {
+    return instance.get('school/exam/monitor/', {
+      inlineError: true, timeout: 8000, params: { exam_id, class_id, user_id, before }
+    })
+  },
   getLiveProgress (exam_id, class_id) {
-    return instance.get('school/exam/live/', { params: { exam_id, class_id } })
+    return instance.get('school/exam/live/', { inlineError: true, timeout: 8000, params: { exam_id, class_id } })
   },
   getExamSession (exam_id) {
     return instance.get('school/exam/session/', { params: { exam_id } })

@@ -26,6 +26,7 @@ async function run (browser, scenario) {
   const member = { id: 20, user_id: 10, role: 'student', username: 'demo', real_name: '测试同学', student_id: '2301001' }
   const drafts = new Map()
   const errors = []
+  let liveReads = 0
   let entered = 0
   let finished = 0
   let submissions = 0
@@ -50,7 +51,8 @@ async function run (browser, scenario) {
     if (!pathname.startsWith('/api/')) return route.fulfill({ path: path.join(dist, pathname.startsWith('/assets/') ? pathname.slice(1) : 'index.html') })
     if (pathname === '/api/profile') return ok({ user: { id: 5, admin_type: admin ? 'Super Admin' : teacher || scenario === 'grant' ? 'Teacher' : 'Regular User' }, school_enabled: true })
     const api = pathname === '/api/self_test' ? 'self_test' : pathname.slice('/api/school/'.length)
-    if (['exam/score/','exam/live/','class/homework/','exam/'].includes(api) && params.get('class_id') !== '8') errors.push('missing class scope')
+    if (api === 'exam/live/' && params.get('class_id') !== (liveReads < 3 ? '8' : null)) errors.push('bad live scope')
+    if (['exam/score/','class/homework/','exam/'].includes(api) && params.get('class_id') !== '8') errors.push('missing class scope')
     switch (method + ' ' + api) {
       case 'GET class/': return ok(classes)
       case 'GET class/grant/': return ok(grants)
@@ -88,9 +90,31 @@ async function run (browser, scenario) {
       case 'GET class/homework/':
         if (!teacher) errors.push('not manager')
         return ok({ total: 1, tasks: [{...hw, count:40, done:26, started:34, late:0}], students: [{ ...member, tasks: {43: {answered:1,total:2}} }] })
-      case 'GET exam/live/': return ok({ rows: [{ ...member, state:'online', answered:1,total:3,events:{} }] })
+      case 'GET exam/monitor/report/':
+        if (!teacher || params.get('exam_id') !== '44' || params.get('class_id') !== '8') errors.push('bad report scope')
+        return ok({ title:exam.title, phase:'scored', updated:'2026-12-28 11:12:34', rows:[
+          {...member, state:'submitted', answered:2, total:3, events:{switch_screen:2}, review_state:'review_follow', review:{detail:'张老师 · 待核实情况'}},
+          {...member, user_id:11, real_name:'林同学', username:'lin', student_id:'2301002', state:'closed', events:{},review_state:'none'}
+        ]})
+      case 'GET exam/monitor/':
+        if (teacher && params.get('exam_id') === '44' && params.get('class_id') === '8' && params.get('user_id') === '10') {
+          return ok({events:[{id:'r1',event_type:'review_follow',create_time:'2026-12-28 11:05:22', detail:'待核实情况'}],before:null})
+        }
+        if (!teacher || params.get('exam_id') !== '42' || params.get('class_id') !== '8' || params.get('user_id') !== '10') errors.push('bad history scope')
+        if (params.get('before') === 'm2') return ok({events:[{id:'m1',event_type:'fullscreen_exit',create_time:'2026-12-28 09:01:14'}],before:null})
+        return ok({events:[{id:'m3',event_type:'warn',create_time:'2026-12-28 09:09:14',acknowledged_at:'2026-12-28 09:09:27'}, {id:'m2',event_type:'switch_screen',create_time:'2026-12-28 09:08:14', detail:'切屏记录示例'}],before:'m2'})
+      case 'GET exam/live/':
+        liveReads++
+        if (liveReads === 2) return route.fulfill({status:503, json:{}})
+        if (liveReads === 5) return route.fulfill({json:{error:'error',data:'无权查看'}})
+        return ok({ phase:'running', updated:'2026-12-28 09:10:00',
+          title:exam.title, can_expand:liveReads === 3,
+          classes:liveReads === 4 ? [{id:8,name:group.name},{id:9,name:'软件工程2302'}] : [{id:8,name:group.name}],
+          rows: [{ ...member, class_ids:[8], state:'online', answered:1,total:3,attention_count:3,events:{connection_lost:liveReads,switch_screen:3} },
+            {...member, user_id:11, real_name:'林同学',student_id:'2301002',username:'lin',class_ids:[8],state:'waiting', events:{},attention_count:0},
+            ...(liveReads === 4 ? [{...member,user_id:12,real_name:'吴同学',student_id:'2302001',username:'wu',class_ids:[9],state:'submitted',answered:3,total:3,events:{},attention_count:0}] : [])] })
       case 'GET exam/score/': return ok(teacher
-        ? { title:past.title,is_teacher:true,stats:{attended:38,count:40,average:83,highest:99}, rows:[{...member,has_participation:true,total_score:90,max_score:100,state:'closed'}] }
+        ? { title:past.title,is_teacher:true,exam_type:'exam',phase:'scored',stats:{attended:38,count:40,average:83,highest:99}, rows:[{...member,has_participation:true,total_score:90,max_score:100,state:'closed'}] }
         : { title:past.title,score_public:scenario !== 'private',total_score:0,max_score:100,state:'closed',
           problems:[{problem_id:-1, title:'第一题',score:100}],problems_detail:{'-1':{score:0}},
           solutions:{'-1':{question:q1,value:'A',solution:{answer:'B',explanation:'队列先进先出。'}}} })
@@ -209,8 +233,42 @@ async function run (browser, scenario) {
         await click('考试与作业')
         await click('作答进度')
         await page.locator('.school-status.online').waitFor()
+        await page.locator('.filters select').selectOption('attention')
+        assert.equal(await page.locator('.history-btn').count(), 1)
+        await page.locator('.history-btn').click()
+        await by('切屏记录示例').waitFor()
+        await by('个人警告').waitFor()
+        await by('学生已确认 · 12-28 09:09:27').waitFor()
+        await click('更早的记录')
+        await by('退出全屏').waitFor()
+        await by('切屏记录示例').waitFor()
+        await page.locator('.monitor-sheet .van-popup__close-icon').click()
+        await page.locator('.monitor-sheet').waitFor({state:'detached'})
+        await click('刷新')
+        await page.locator('.stale').waitFor()
+        assert.equal(await page.locator('.school-status.online').count(),1)
+        await by('连接中断 3 次').waitFor()
+        await click('全部班级 ›')
+        await page.locator('.filters select').last().selectOption('')
+        await by('吴同学').waitFor()
+        await shot('mobile-live')
+        await page.locator('.filters select').first().selectOption('9')
+        assert.equal(await page.locator('.history-btn').count(),1)
+        await by('吴同学').waitFor()
+        await page.locator('.filters select').first().selectOption('8')
+        await page.locator('.school-status.online').waitFor()
+        await click('刷新')
+        await page.locator('.school-status.online').waitFor({state:'detached'})
+        assert.equal(await page.locator('.stale').count(),0)
         await open('/exam/44/score?class_id=8')
         await by('83').waitFor()
+        await click('监考报告 ›')
+        await by('林同学').waitFor()
+        await page.locator('.filters select').selectOption('review_follow')
+        assert.equal(await page.locator('.school-row').count(), 1)
+        await shot('mobile-report')
+        await page.locator('.school-row .history-btn').click()
+        await by('待核实情况').waitFor()
       } else assert.equal(await by('作业进度').count(),0)
     } else if (scenario === 'private') {
       await open('/exam/44/score?class_id=8')

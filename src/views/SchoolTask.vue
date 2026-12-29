@@ -21,6 +21,8 @@
       </section>
       <section class="hub-panel school-card">
         <h3>{{ $t('school.' + session.state) }}</h3>
+        <p v-if="session.forced">{{ $t('school.forced') }}</p>
+        <p v-if="session.state === 'paused'">{{ $t('school.pauseHint') }}</p>
         <p v-if="!allowed">{{ $t('school.desktopOnly') }}</p>
         <template v-else-if="['ready','active'].includes(session.state)">
           <p>{{ $t('school.startHint') }}</p>
