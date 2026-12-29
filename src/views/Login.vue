@@ -156,7 +156,7 @@ export default {
   min-height: calc(100vh - 50px);
   display: flex;
   flex-direction: column;
-  background: linear-gradient(180deg, #1e3a8a 0%, #1e40af 100%);
+  background: var(--panel-blue);
 }
 
 .login-content {

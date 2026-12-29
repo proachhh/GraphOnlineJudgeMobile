@@ -136,7 +136,7 @@ export default {
   align-items: flex-end;
   justify-content: center;
   padding: 16px 12px 8px;
-  background: linear-gradient(180deg, #1e3a8a 0%, #2563eb 60%, #f7f8fa 100%);
+  background: #1e3a8a;
 
   .podium-col {
     display: flex;
@@ -183,17 +183,17 @@ export default {
 
       &.gold {
         height: 56px;
-        background: linear-gradient(180deg, #ffd700, #f0a500);
+        background: #ffd700;
         color: #7a4b00;
       }
       &.silver {
         height: 42px;
-        background: linear-gradient(180deg, #d7d7d7, #b0b0b0);
+        background: #d7d7d7;
         color: #555;
       }
       &.bronze {
         height: 34px;
-        background: linear-gradient(180deg, #cd7f32, #a05a1c);
+        background: #cd7f32;
       }
     }
 

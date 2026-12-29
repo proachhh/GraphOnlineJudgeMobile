@@ -60,12 +60,6 @@ img {
   border: 1px solid #ebeff6;
 }
 
-.gradient-text {
-  background: linear-gradient(135deg, #1e3a8a, #3b82f6);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
-
 // Scrollbar styling
 ::-webkit-scrollbar {
   width: 4px;
@@ -142,10 +136,12 @@ img {
 }
 
 :root {
-  --brand: #265ce7;
+  --brand: #2156d3;
+  --panel-blue: #204bb7;
+  --mono: ui-monospace, 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
   --surface: #f4f7fc;
   --secondary: #637493;
-  --tab-height: calc(62px + env(safe-area-inset-bottom, 0px));
+  --tab-height: calc(86px + env(safe-area-inset-bottom, 0px));
 }
 .hub-page {
   max-width: 720px;

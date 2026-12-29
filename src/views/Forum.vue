@@ -517,7 +517,7 @@ export default {
   width: 50px;
   height: 50px;
   border-radius: 50%;
-  background: linear-gradient(135deg, #1e3a8a, #2563eb);
+  background: #1e3a8a;
   display: flex;
   align-items: center;
   justify-content: center;

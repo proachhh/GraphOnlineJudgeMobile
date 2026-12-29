@@ -1,12 +1,17 @@
 import { draftKey, readDraft, writeDraft } from './codeDraft'
+import api from '@/api'
+import { blanks } from './workspace'
+import ProblemStatement from '@/components/ProblemStatement.vue'
 
 export default {
+  components: { ProblemStatement, CodeWorkspace: () => import('@/components/CodeWorkspace.vue') },
   data () {
     return { draftId: '', sources: {}, language: '', storageWarning: false }
   },
   computed: {
+    task () { return this.problem || this.currentProblem },
     code: {
-      get () { return this.sources[this.language] || '' },
+      get () { return this.sources[this.language] ?? (this.task?.problem_type === 'fill_blank' ? '' : this.task?.template?.[this.language] || '') },
       set (text) {
         this.$set(this.sources, this.language, text)
         this.saveDraft()
@@ -28,6 +33,27 @@ export default {
       }
       this.showSubmit = true
     },
+    async submitCode () {
+      if (this.submitting || !this.task || !this.language) return
+      const payload = { problem_id: this.task.id, language: this.language }
+      if (this.contest) payload.contest_id = this.contest.id
+      if (this.task.problem_type === 'fill_blank') {
+        payload.blanks = blanks(this.code)
+        if (!payload.blanks.some(Boolean)) return
+      } else {
+        if (!this.code.trim()) return
+        payload.code = this.code
+      }
+      this.submitting = true
+      try {
+        const { data } = await api.submitCode(payload)
+        if (this._isDestroyed) return
+        this.$toast.success(this.$t('problemDetail.submitSuccess'))
+        this.showSubmit = false
+        if (data.data?.submission_id != null) this.$router.push('/submission/' + data.data.submission_id)
+      } catch { /* API interceptor reports failures without discarding the draft. */ }
+      finally { this.submitting = false }
+    },
     saveDraft () {
       if (!this.draftId) return
       if (!writeDraft(this.draftStorage, this.draftId, this.language, this.sources) && !this.storageWarning) {
@@ -37,7 +63,6 @@ export default {
     },
     onLangConfirm (value) {
       this.language = value
-      this.showLangPicker = false
       this.saveDraft()
     }
   }

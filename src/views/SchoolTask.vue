@@ -30,7 +30,7 @@
       </section>
     </template>
     <p v-else-if="connectionLost" class="offline">{{ $t('school.checkConnection') }}</p>
-    <homework-room v-if="work"  ref="room" :work="work" :uid="uid" :expired="remaining === 0" @finished="finished" />
+    <homework-room v-if="work" ref="room" :clock="clock" :offline="connectionLost" :work="work" :uid="uid" :expired="remaining === 0" @finished="finished" />
   </school-page>
 </template>
 <script>

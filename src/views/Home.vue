@@ -194,7 +194,7 @@ export default {
   min-height: 154px;
   padding: 19px;
   color: white;
-  background: radial-gradient(ellipse at 86% 110%, #5eb9ff, transparent 54%), linear-gradient(115deg, #1a45d1, #3977fa);
+  background: var(--panel-blue);
   border-radius: 20px;
   overflow: hidden;
   position: relative;

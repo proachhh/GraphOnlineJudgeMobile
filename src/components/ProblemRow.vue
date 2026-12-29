@@ -1,8 +1,9 @@
 <template>
-  <router-link class="problem-row" :to="{name:'problem-detail',params:{id:problem._id}}">
+  <router-link class="problem-row" :to="{name:'problem-detail',params:{id:problem._id},query}">
     <div>
       <h3 class="van-ellipsis">
         <van-icon v-if="problem.my_status === 0" name="checked" color="#07966e" aria-label="AC" />
+        <van-icon v-else-if="problem.my_status === -1" name="clear" color="#c94c45" :aria-label="$t('study.wrong')" />
         {{ problem.title }}
       </h3>
       <p class="van-ellipsis">#{{ problem._id }} <span v-if="caption"> · {{ caption }}</span></p>
@@ -17,7 +18,7 @@ export default {
   name: 'ProblemRow',
   props: {
     problem: { type: Object, required: true },
-    caption: String
+    query: Object, caption: String
   },
   computed: {
     difficulty () {

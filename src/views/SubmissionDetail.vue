@@ -217,19 +217,19 @@ export default {
   color: #fff;
 
   &.status-ac {
-    background: linear-gradient(135deg, #07c160, #06ad56);
+    background: #07c160;
   }
   &.status-wa {
-    background: linear-gradient(135deg, #ee0a24, #c00);
+    background: #ee0a24;
   }
   &.status-ce {
-    background: linear-gradient(135deg, #ff976a, #f07050);
+    background: #ff976a;
   }
   &.status-pending {
-    background: linear-gradient(135deg, #1989fa, #1677e0);
+    background: #1989fa;
   }
   &.status-pa {
-    background: linear-gradient(135deg, #1989fa, #1677e0);
+    background: #1989fa;
   }
 
   &__short {

@@ -23,25 +23,9 @@
         <h3>{{ index + 1 }}. {{ question.bank_question ? $t('school.' + question.problem_type) : question.title }}</h3>
         <span class="school-label">{{ $t('school.points', { n: question.exam_score }) }}</span>
       </div>
-      <div class="markdown-body" v-html="render(question.description)" />
-      <template v-for="field in ['input_description','output_description','hint']">
-        <div v-if="question[field]" :key="field">
-          <h3>{{ $t('school.' + field) }}</h3>
-          <div class="markdown-body" v-html="render(question[field])" />
-        </div>
-      </template>
-      <div v-for="(sample,i) in question.samples" :key="i" class="markdown-body">
-        <b>{{ $t('problemDetail.sampleInput') }} {{ i+1 }}</b><pre>{{ sample.input }}</pre>
-        <b>{{ $t('problemDetail.sampleOutput') }} {{ i+1 }}</b><pre>{{ sample.output }}</pre>
-      </div>
-      <div v-if="!question.bank_question" class="school-row">
-        <b>{{ $t('common.language') }}</b>
-        <select :value="language" :disabled="busy" @change="switchLanguage($event)">
-          <option v-for="lang in question.languages" :key="lang">{{ lang }}</option>
-        </select>
-      </div>
-      <fieldset :disabled="busy || expired || !!conflict">
-        <homework-input :key="question.id + language" :q="question" :language="language" :value="code" @input="change" />
+      <problem-statement :problem="question" />
+      <fieldset v-if="question.bank_question" :disabled="busy || expired || !!conflict">
+        <homework-input :key="question.id" :q="question" :language="language" :value="code" @input="change" />
       </fieldset>
       <p>{{ $t(question.bank_question ? 'school.autoSave' : 'school.draftOnly') }}</p>
       <div v-if="conflict">
@@ -57,8 +41,8 @@
         <button v-if="dirty && !expired" class="hub-action" :disabled="busy || saving" @click="flush">{{ $t('school.sync') }}</button>
       </div>
       <div class="school-actions">
-        <button v-if="!question.bank_question" class="hub-primary" :disabled="busy || expired || !code.trim() || !!conflict || atLimit" @click="submit">
-          {{ $t('problemDetail.submit') }}
+        <button v-if="!question.bank_question" class="hub-primary" :disabled="busy || expired || !!conflict" @click="editing = true">
+          {{ $t('studio.open') }}
         </button>
         <button v-if="index + 1 < work.problems.length" class="hub-action" :disabled="busy || expired" @click="open(index + 1)">{{ $t('school.next') }}</button>
       </div>
@@ -69,33 +53,43 @@
         </div>
       </div>
     </section>
+    <code-workspace v-if="editing && question && !question.bank_question && !expired && !conflict"
+                    :problem="question" :value="code" :language="language" :clock="clock" :busy="busy"
+                    :limit="atLimit" :notice="notice" @language="switchLanguage" @input="change"
+                    @close="editing = false" @submit="submit" />
     <p v-if="pending.length" class="warning">{{ $t('school.pendingCode', { n: pending.length }) }}</p>
     <button v-if="work.allow_early_submit && !expired" class="hub-primary finish" :disabled="busy || !!conflict" @click="finish">{{ $t('school.finish') }}</button>
   </div>
 </template>
 <script>
 import api from '@/api'
-import { renderMarkdown } from '@/utils/markdown'
+import ProblemStatement from './ProblemStatement.vue'
 import HomeworkInput from './HomeworkInput.vue'
 import judgePolling, { isPending } from '@/utils/judgePolling'
 
 export default {
-  components: { HomeworkInput },
+  components: { HomeworkInput, ProblemStatement, CodeWorkspace: () => import('./CodeWorkspace.vue') },
   mixins: [judgePolling],
-  props: { work: Object, uid: Number, expired: Boolean },
+  props: { work: Object, uid: Number, expired: Boolean, clock: String, offline: Boolean },
   data () {
     return {
-      index: 0, question: null, fetching: false, busy: false, saving: false, dirty: false, syncFailed: false,
+      editing: false, index: 0, question: null, fetching: false, busy: false, saving: false, dirty: false, syncFailed: false,
       language: '', code: '', revision: 0, conflict: null, records: [], requestId: '',
       used: this.work.my_submissions_used, pending: (this.work.pending_drafts || []).map(d => d.problem_id + ':' + d.language)
     }
   },
   computed: {
+    notice () {
+      if (this.offline || this.syncFailed) return this.$t('school.checkConnection')
+      if (this.atLimit) return this.$t('studio.limit')
+      return ''
+    },
     syncLabel () { return this.saving ? 'saving' : this.syncFailed ? 'saveError' : this.dirty ? 'unsaved' : 'saved' },
     atLimit () { return !!this.work.max_submissions && this.used >= this.work.max_submissions },
     key () { return this.question.id + ':' + this.language },
     recoveryKey () { return 'ojm:homework:' + this.uid + ':' + this.work.id + ':' + this.key }
   },
+  watch: { conflict (value) { if (value) this.editing = false } },
   created () {
     this.open(0)
     window.addEventListener('beforeunload', this.warn)
@@ -105,7 +99,6 @@ export default {
     window.removeEventListener('beforeunload', this.warn)
   },
   methods: {
-    render: renderMarkdown,
     warn (event) {
       if (this.dirty || this.busy) {
         event.preventDefault()
@@ -127,6 +120,7 @@ export default {
         if (!await this.flush()) return
         this.stopPolling()
         this.fetching = true
+        this.editing = false
         this.index = i
         this.question = null
         this.records = []
@@ -139,9 +133,8 @@ export default {
         window.scrollTo(0, 0)
       } catch (_) { this.question = null } finally { this.busy = this.fetching = false }
     },
-    async switchLanguage (event) {
-      const lang = event.target.value
-      event.target.value = this.language
+    async switchLanguage (lang) {
+      if (this.busy || this.expired || this.conflict) return
       this.busy = true
       try {
         if (await this.flush()) this.restore(lang)
@@ -230,7 +223,7 @@ export default {
       if (local) this.flush()
     },
     async submit () {
-      if (this.busy || this.atLimit || this.expired || this.question.bank_question) return
+      if (this.busy || this.atLimit || this.expired || this.conflict || this.question.bank_question) return
       this.busy = true
       try {
         if (!await this.flush() || this.expired) return
@@ -239,6 +232,7 @@ export default {
           exam_id: this.work.id, problem_id: this.question.id, language: this.language, code: this.code, request_id: this.requestId
         })
         this.requestId = ''
+        this.editing = false
         this.used = data.data.submissions_used
         this.pending = this.pending.filter(k => k !== this.key)
         this.$toast.success(this.$t('problemDetail.submitSuccess'))
@@ -288,8 +282,7 @@ export default {
   .current { box-shadow: inset 0 0 0 2px var(--brand); }
 }
 fieldset { border: 0; margin: 10px 0; min-width: 0; }
-select { padding: 8px; background: white; border: 1px solid #e1e7f1; border-radius: 8px; }
 .school .warning { color: #b34912; font-size: 13px; }
-.markdown-body, .remote { overflow-x: auto; margin: 12px 0; }
+.remote { overflow-x: auto; margin: 12px 0; }
 .finish { margin-top: 14px; }
 </style>

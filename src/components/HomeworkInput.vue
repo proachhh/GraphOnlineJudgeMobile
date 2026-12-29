@@ -16,12 +16,6 @@
                :placeholder="$t('school.blank', { n: i })" @input="fill(i - 1, $event.target.value)" />
       </label>
     </template>
-    <template v-else>
-      <pre v-if="parts.prepend">{{ parts.prepend }}</pre>
-      <textarea class="source" :value="value" rows="12" spellcheck="false" autocomplete="off" autocapitalize="off"
-                autocorrect="off" maxlength="262144" :placeholder="$t('school.codeHere')" @input="$emit('input', $event.target.value)" />
-      <pre v-if="parts.append">{{ parts.append }}</pre>
-    </template>
   </div>
 </template>
 <script>
@@ -34,7 +28,6 @@ export default {
       try { return JSON.parse(this.value) || '' } catch (_) { return '' }
     },
     template () { return this.q.template?.[this.language] || '' },
-    parts () { return this.q.template_parts?.[this.language] || {} },
     blankCount () { return this.q.bank_question ? this.q.blank_count : this.template.split(/_{3,}/).length - 1 }
   },
   methods: {
@@ -60,7 +53,7 @@ export default {
   input { accent-color: var(--brand); }
   input[type=text] { border: 0; min-width: 0; flex: 1; font-size: 16px; }
   textarea, pre { display: block; width: 100%; border-radius: 10px; padding: 12px; background: #f6f8fc; border: 1px solid #dfe6f2; font-size: 16px; line-height: 1.6; overflow: auto; }
-  pre, .source { font-family: monospace; white-space: pre; tab-size: 4; }
+  pre { font-family: monospace; white-space: pre; tab-size: 4; }
   .markdown-body { overflow-x: auto; }
 }
 </style>

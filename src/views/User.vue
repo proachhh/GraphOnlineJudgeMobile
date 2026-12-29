@@ -261,7 +261,7 @@ export default {
 <style lang="scss" scoped>
 .account {
   padding: 20px 16px;
-  background: linear-gradient(120deg, white 48%, #e3edff);
+  background: white;
 }
 .identity {
   display: flex;

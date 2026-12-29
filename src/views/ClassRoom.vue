@@ -133,7 +133,7 @@ export default {
   position: relative;
   color: white;
   padding: 19px;
-  background: radial-gradient(ellipse at 110% 110%, #5bb7fb, transparent 60%), linear-gradient(120deg, #193ec2, #356afa);
+  background: var(--panel-blue);
   border: 0;
   .school-row, p { color: #e9f3ff; font-size: 13px; }
   h2 { font-size: 23px; margin: 7px 0; }

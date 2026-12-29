@@ -93,90 +93,15 @@
         <div class="popup-title">{{ currentProblem.title }}</div>
         <div class="pp-id">#{{ currentProblem._id }}</div>
 
-        <div class="pp-section" v-if="currentProblem.description">
-          <div class="pp-section-title">{{ $t('problemDetail.description') }}</div>
-          <div class="markdown-body" v-html="renderContent(currentProblem.description)"></div>
-        </div>
-        <div class="pp-section" v-if="currentProblem.input_description">
-          <div class="pp-section-title">{{ $t('problemDetail.input') }}</div>
-          <div class="markdown-body" v-html="renderContent(currentProblem.input_description)"></div>
-        </div>
-        <div class="pp-section" v-if="currentProblem.output_description">
-          <div class="pp-section-title">{{ $t('problemDetail.output') }}</div>
-          <div class="markdown-body" v-html="renderContent(currentProblem.output_description)"></div>
-        </div>
-        <div class="pp-section" v-if="currentProblem.samples && currentProblem.samples.length">
-          <div class="pp-section-title">{{ $t('problemDetail.samples') }}</div>
-          <div v-for="(s, i) in currentProblem.samples" :key="i">
-            <div class="pp-label">{{ $t('problemDetail.sampleInput') }}</div>
-            <pre class="pp-pre">{{ s.input }}</pre>
-            <div class="pp-label">{{ $t('problemDetail.sampleOutput') }}</div>
-            <pre class="pp-pre">{{ s.output }}</pre>
-          </div>
-        </div>
-
-        <div class="pp-section" v-if="currentProblem.hint">
-          <div class="pp-section-title">{{ $t('problemDetail.hint') }}</div>
-          <div class="markdown-body" v-html="renderContent(currentProblem.hint)"></div>
-        </div>
+        <problem-statement :problem="currentProblem" />
         <div class="pp-actions" v-if="!ended">
-          <van-button type="primary" color="#1e3a8a" block round @click="goSubmit">{{ $t('problemDetail.submit') }}</van-button>
+          <van-button type="primary" color="#1e3a8a" block round @click="goSubmit">{{ $t('studio.open') }}</van-button>
         </div>
       </div>
     </van-popup>
 
-    <!-- 提交代码弹层 -->
-    <van-popup
-      v-model="showSubmit"
-      round
-      closeable
-      position="bottom"
-      :style="{ maxHeight: '85%' }"
-    >
-      <div class="submit-popup">
-        <div class="popup-title">{{ $t('problemDetail.submit') }}</div>
-        <van-field
-          :label="$t('problemDetail.language')"
-          readonly
-          is-link
-          input-align="right"
-          :value="languageLabel"
-          @click="showLangPicker = true"
-        />
-        <van-field
-          v-model="code"
-          type="textarea"
-          autocapitalize="off" autocorrect="off" :spellcheck="false"
-          :placeholder="$t('problemDetail.codePlaceholder')"
-          :autosize="{ maxHeight: 220, minHeight: 140 }"
-          class="code-field"
-        />
-        <div class="popup-actions">
-          <van-button
-            type="primary"
-            color="#1e3a8a"
-            block
-            round
-            :loading="submitting"
-            @click="submitCode"
-          >
-            {{ $t('common.submit') }}
-          </van-button>
-        </div>
-      </div>
-    </van-popup>
-
-    <!-- 语言选择 -->
-    <van-popup v-model="showLangPicker" position="bottom">
-      <van-picker
-        show-toolbar
-        :columns="languages"
-        @confirm="onLangConfirm"
-        @cancel="showLangPicker = false"
-      />
-    </van-popup>
-
-    <!-- 排名弹层 -->
+    <code-workspace v-if="showSubmit" :problem="currentProblem" :language="language" v-model="code"
+                    :busy="submitting" @language="onLangConfirm" @close="showSubmit = false" @submit="submitCode" />
     <van-popup
       v-model="showRanking"
       round
@@ -238,7 +163,6 @@ export default {
       showProblem: false,
       currentProblem: null,
       showSubmit: false,
-      showLangPicker: false,
       submitting: false,
       showRanking: false,
       rankingLoading: false,
@@ -258,9 +182,6 @@ export default {
       return this.currentProblem && this.currentProblem.languages
         ? this.currentProblem.languages.slice()
         : []
-    },
-    languageLabel () {
-      return this.language || (this.languages[0] || this.$t('problemDetail.selectLanguage'))
     },
     isACM () {
       return this.contest && this.contest.rule_type === 'ACM'
@@ -337,36 +258,6 @@ export default {
       if (!this.currentProblem) return
       await this.editDraft(this.currentProblem, this.contest.id)
       if (this.showSubmit) this.showProblem = false
-    },
-    async submitCode () {
-      if (this.submitting) return
-      if (!this.code.trim()) {
-        Toast.fail(this.$t('problemDetail.emptyCode'))
-        return
-      }
-      if (!this.language) {
-        Toast.fail(this.$t('problemDetail.selectLangFirst'))
-        return
-      }
-      this.submitting = true
-      try {
-        const res = await api.submitCode({
-          problem_id: this.currentProblem.id,
-          language: this.language,
-          code: this.code,
-          contest_id: this.contest.id
-        })
-        const sid = res && res.data && res.data.data && res.data.data.submission_id
-        Toast.success(this.$t('problemDetail.submitSuccess'))
-        this.showSubmit = false
-        if (sid !== undefined && sid !== null) {
-          this.$router.push('/submission/' + sid)
-        }
-      } catch (e) {
-        // 错误提示由全局拦截器处理
-      } finally {
-        this.submitting = false
-      }
     },
     openRanking () {
       if (this.rankHidden || this.rankingLoading) return
@@ -574,49 +465,7 @@ export default {
     margin-bottom: 8px;
   }
 
-  .pp-section {
-    margin-bottom: 12px;
-  }
-
-  .pp-section-title {
-    font-size: 14px;
-    font-weight: 600;
-    color: #323233;
-    margin: 8px 0 6px;
-  }
-
-  .pp-label {
-    font-size: 12px;
-    color: #969799;
-    margin: 8px 0 4px;
-  }
-
-  .pp-pre {
-    background: #f6f8fa;
-    border-radius: 6px;
-    padding: 10px;
-    font-size: 13px;
-    color: #323233;
-    overflow-x: auto;
-    white-space: pre-wrap;
-    word-break: break-all;
-  }
-
   .pp-actions {
-    margin-top: 14px;
-  }
-}
-
-.submit-popup {
-  padding: 16px;
-
-  .code-field {
-    margin-top: 8px;
-    border: 1px solid #ebedf0;
-    border-radius: 8px;
-  }
-
-  .popup-actions {
     margin-top: 14px;
   }
 }

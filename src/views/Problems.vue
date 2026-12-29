@@ -1,6 +1,7 @@
 <template>
   <div class="problems-page">
     <practice-header />
+    <study-hub />
 
     <van-search
       v-model="keyword"
@@ -35,7 +36,7 @@
       <template v-else>
         <div v-if="problems.length" class="hub-panel">
           <problem-row v-for="p in problems" :key="p.id || p._id" class="problem-card"
-                       :problem="p" :caption="caption(p)" />
+                       :problem="p" :caption="caption(p)" :query="{ from: 'bank', level: tabs[activeTab].value, keyword }" />
         </div>
 
         <div v-if="loadingMore" class="load-more">
@@ -58,10 +59,11 @@
 <script>
 import ProblemRow from '@/components/ProblemRow.vue'
 import PracticeHeader from '@/components/PracticeHeader.vue'
+import StudyHub from '@/components/StudyHub.vue'
 import api from '@/api'
 
 export default {
-  components: { PracticeHeader, ProblemRow },
+  components: { PracticeHeader, ProblemRow, StudyHub },
   name: 'Problems',
   data () {
     return {

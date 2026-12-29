@@ -49,7 +49,7 @@ async function run (browser, scenario) {
     const key = body.problem_id + ':' + body.language
     if (!pathname.startsWith('/api/')) return route.fulfill({ path: path.join(dist, pathname.startsWith('/assets/') ? pathname.slice(1) : 'index.html') })
     if (pathname === '/api/profile') return ok({ user: { id: 5, admin_type: admin ? 'Super Admin' : teacher || scenario === 'grant' ? 'Teacher' : 'Regular User' }, school_enabled: true })
-    const api = pathname.slice('/api/school/'.length)
+    const api = pathname === '/api/self_test' ? 'self_test' : pathname.slice('/api/school/'.length)
     if (['exam/score/','exam/live/','class/homework/','exam/'].includes(api) && params.get('class_id') !== '8') errors.push('missing class scope')
     switch (method + ' ' + api) {
       case 'GET class/': return ok(classes)
@@ -109,6 +109,9 @@ async function run (browser, scenario) {
         const q = [q1,q2,q3].find(q => String(q.id) === params.get('problem_id'))
         return ok({ ...q, exam_score:25,drafts: Array.from(drafts.values()).filter(d => d.problem_id === q.id) })
       }
+      case 'POST self_test':
+        if (body.code !== 'print(1)' || body.language !== 'Python3') errors.push('bad homework test')
+        return ok({ result:-1, output:'1', time_cost:3, memory_cost:1048576 })
       case 'POST exam/draft/':
         if (body.exam_id !== 43 || !entered) errors.push('unexpected draft')
         if (body.problem_id === -3 && !body.revision) return ok({conflict:true,current:{revision:2,language:'answer',code:'"云端"',answered:true}})
@@ -141,14 +144,19 @@ async function run (browser, scenario) {
       await page.waitForFunction(() => document.querySelector('.van-nav-bar__right').innerText.startsWith('00:'))
       await click('队列')
       await click('下一题')
-      await page.locator('.source').waitFor()
+      await click('编写代码')
+      await page.locator('.cm-content').waitFor()
       assert.equal(drafts.get('-1:answer').code, '"B"')
       assert.equal(await page.locator('.katex').count(), 1)
       await page.locator('select').selectOption('Python3')
-      await page.locator('.source').fill('print(1)')
-      await click('提交代码')
+      await page.waitForFunction(() => document.querySelector('.cm-content')?.innerText.trim() === '')
+      await page.locator('.cm-content').fill('print(1)')
+      await page.locator('.try').click()
+      await page.getByText(/3 ms/).waitFor()
+      assert.equal(submissions, 0)
+      await page.locator('.studio .send').click()
       await page.waitForTimeout(500)
-      await click('提交代码')
+      await page.locator('.studio .send').click()
       await by('通过').waitFor()
       await click('下一题')
       await page.locator('textarea').fill('后进先出')

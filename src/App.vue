@@ -39,40 +39,39 @@ export default {
 .has-tabs { padding-bottom: var(--tab-height); }
 .mobile-tabs {
   position: fixed;
-  bottom: 0;
-  inset-inline: 0;
-  height: var(--tab-height);
-  background: white;
-  border-top: 1px solid #e8edf5;
-  box-shadow: 0 -3px 18px #18315d08;
+  bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(calc(100% - 28px), 540px);
+  padding: 5px;
+  border-radius: 26px;
+  background-color: #fff;
+  border: 1px solid rgba(255,255,255,.92);
+  box-shadow: 0 6px 24px #152c5621, 0 1px 4px #13295212, inset 0 1px 1px white;
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    background-color: rgba(255,255,255,.81);
+    -webkit-backdrop-filter: blur(22px) saturate(135%);
+    backdrop-filter: blur(22px) saturate(135%);
+  }
   display: flex;
-  justify-content: center;
-  padding-bottom: env(safe-area-inset-bottom);
   z-index: 100;
   a {
     flex: 1;
-    max-width: 140px;
-    color: #66738c;
+    min-width: 0;
+    height: 53px;
+    border-radius: 20px;
+    color: #506079;
     display: flex;
     flex-direction: column;
-    justify-content: flex-end;
+    justify-content: center;
     align-items: center;
-    font-size: 12px;
-    line-height: 16px;
-    gap: 4px;
-    padding-bottom: 8px;
-    &.active { color: var(--brand); font-weight: 600; }
+    font-size: clamp(10px, 3vw, 12px);
+    white-space: nowrap;
+    line-height: 15px;
+    gap: 3px;
+    &.active { background: #e6efff; color: #164ac7; font-weight: 600; }
   }
-  .assistant {
-    display: grid;
-    place-items: center;
-    width: 47px;
-    min-height: 47px;
-    border-radius: 50%;
-    box-shadow: 0 0 0 4px white, 0 2px 13px #2c5cef40;
-    background: linear-gradient(145deg, #4d8aff, #2248e1);
-    color: white;
-    svg { width: 28px; }
-  }
+  .assistant { display: grid; place-items: center; width: 24px; height: 23px; }
+  .assistant svg { width: 24px; }
 }
 </style>

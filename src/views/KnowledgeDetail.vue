@@ -556,7 +556,7 @@ export default {
 
 .info-card {
   margin: 12px;
-  background: linear-gradient(135deg, #1e3a8a 0%, #2563eb 100%);
+  background: var(--panel-blue);
   border-radius: 12px;
   padding: 18px 16px;
   color: #fff;

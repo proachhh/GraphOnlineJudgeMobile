@@ -47,7 +47,7 @@ instance.interceptors.response.use(
         requireLogin()
         return Promise.reject(res)
       }
-      if (msg !== 'tfa_required') Toast.fail(msg)
+      if (!res.config.inlineError && msg !== 'tfa_required') Toast.fail(msg)
       return Promise.reject(res)
     }
     return res
@@ -62,7 +62,7 @@ instance.interceptors.response.use(
     }
     if (resp.status === 401) {
       requireLogin()
-    } else {
+    } else if (!err.config?.inlineError) {
       Toast.fail(msg)
     }
     return Promise.reject(err)
@@ -165,6 +165,20 @@ export default {
     return instance.post('school/exam/finish/', { exam_id, exit: false })
   },
 
+  practiceIndex () { return instance.get('exercise/practice/', { inlineError: true }) },
+  practiceMark (problem_id, field, value) {
+    return instance.post('exercise/practice/mark/', { problem_id, field, value })
+  },
+  sets () { return instance.get('exercise/sets/') },
+  setInfo (id) { return instance.get(`exercise/sets/${id}/`) },
+  startSet (id) { return instance.post(`exercise/sets/${id}/start/`, {}) },
+  submitSet (id, body) { return instance.post(`exercise/sets/${id}/submit/`, body) },
+  setReport (id) { return instance.get(`exercise/submissions/${id}/report/`) },
+  gradeSet (id) {
+    // Grading streams events. Once the stream ends, reload the authoritative report.
+    return instance.post(`exercise/submissions/${id}/grade-stream/`, {}, { responseType: 'text', timeout: 180000 })
+  },
+
   // Problems
   getProblemList (params) {
     return instance.get('problem', { params })
@@ -185,6 +199,9 @@ export default {
   },
   getSubmission (id) {
     return instance.get('submission', { params: { id } })
+  },
+  selfTest (data) {
+    return instance.post('self_test', data, { inlineError: true })
   },
   submitCode (data) {
     return instance.post('submission', data)
